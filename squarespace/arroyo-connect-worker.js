@@ -287,9 +287,10 @@ export default {
     // entry made staff think Josh had typed them in). If PC refuses it (401/403/404: that login was
     // archived or lost its form rights), retry with the original token so a visitor's signup is
     // never lost. A refused request creates nothing, so the retry cannot double-submit.
+    // Trimmed: a pasted secret with a stray space or newline would otherwise fail as a 401.
     const creds = [];
-    if (env.PC_WEB_APP_ID && env.PC_WEB_SECRET) creds.push({ id: env.PC_WEB_APP_ID, secret: env.PC_WEB_SECRET, name: "website" });
-    if (env.PC_APP_ID && env.PC_SECRET) creds.push({ id: env.PC_APP_ID, secret: env.PC_SECRET, name: "original" });
+    if (env.PC_WEB_APP_ID && env.PC_WEB_SECRET) creds.push({ id: env.PC_WEB_APP_ID.trim(), secret: env.PC_WEB_SECRET.trim(), name: "website" });
+    if (env.PC_APP_ID && env.PC_SECRET) creds.push({ id: env.PC_APP_ID.trim(), secret: env.PC_SECRET.trim(), name: "original" });
     if (!creds.length) return json({ success: false, error: "upstream" }, 502, origin);
 
     let pcRes;
@@ -307,7 +308,11 @@ export default {
         return json({ success: false, error: "upstream" }, 502, origin);
       }
       if ([401, 403, 404].includes(pcRes.status) && i < creds.length - 1) {
-        console.log("PC refused the " + creds[i].name + " token; falling back", pcRes.status, await pcRes.text().catch(() => ""));
+        // Shape only (length + whether it is plain hex), never the value: enough to spot a swapped,
+        // truncated or doubled paste without leaking the credential into the logs.
+        const shape = (s) => s.length + (/^[0-9a-f]+$/i.test(s) ? " hex" : " not-hex");
+        console.log("PC refused the " + creds[i].name + " token; falling back", pcRes.status,
+          "id:" + shape(creds[i].id), "secret:" + shape(creds[i].secret), await pcRes.text().catch(() => ""));
         continue;
       }
       break;
