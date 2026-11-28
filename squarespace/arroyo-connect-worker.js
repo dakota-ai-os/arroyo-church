@@ -19,8 +19,10 @@
  *   Legacy: the home form may send {group} with no nextSteps — handled below.
  *
  * ── Secrets (set as ENCRYPTED secrets, never plaintext vars) ──
- *   PC_APP_ID         Planning Center PAT — Application ID
- *   PC_SECRET         Planning Center PAT — Secret
+ *   PC_WEB_APP_ID     Planning Center PAT of the dedicated "Arroyo Website" login — Application ID
+ *   PC_WEB_SECRET     …and its Secret. Used first, so submissions read "by Arroyo Website" in PC.
+ *   PC_APP_ID         Original PAT (made under Josh Smith's login, so PC shows "by Josh Smith") —
+ *   PC_SECRET         kept as the FALLBACK when the website token is missing or refused.
  *   TURNSTILE_SECRET  (optional) Cloudflare Turnstile secret key. If set, the
  *                     form's Turnstile token is verified. Omit to skip for now.
  *
@@ -280,18 +282,35 @@ export default {
       },
     };
 
+    // PC records the token's owner as the submitter ("Submitted … by <name>"). The dedicated
+    // "Arroyo Website" login goes first (added 2026-11-27, because "by Josh Smith" on every web
+    // entry made staff think Josh had typed them in). If PC refuses it (401/403/404: that login was
+    // archived or lost its form rights), retry with the original token so a visitor's signup is
+    // never lost. A refused request creates nothing, so the retry cannot double-submit.
+    const creds = [];
+    if (env.PC_WEB_APP_ID && env.PC_WEB_SECRET) creds.push({ id: env.PC_WEB_APP_ID, secret: env.PC_WEB_SECRET, name: "website" });
+    if (env.PC_APP_ID && env.PC_SECRET) creds.push({ id: env.PC_APP_ID, secret: env.PC_SECRET, name: "original" });
+    if (!creds.length) return json({ success: false, error: "upstream" }, 502, origin);
+
     let pcRes;
-    try {
-      pcRes = await fetch(`${PC_BASE}/${target.id}/form_submissions`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": "Basic " + btoa(`${env.PC_APP_ID}:${env.PC_SECRET}`),
-        },
-        body: JSON.stringify(payload),
-      });
-    } catch {
-      return json({ success: false, error: "upstream" }, 502, origin);
+    for (let i = 0; i < creds.length; i++) {
+      try {
+        pcRes = await fetch(`${PC_BASE}/${target.id}/form_submissions`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": "Basic " + btoa(`${creds[i].id}:${creds[i].secret}`),
+          },
+          body: JSON.stringify(payload),
+        });
+      } catch {
+        return json({ success: false, error: "upstream" }, 502, origin);
+      }
+      if ([401, 403, 404].includes(pcRes.status) && i < creds.length - 1) {
+        console.log("PC refused the " + creds[i].name + " token; falling back", pcRes.status, await pcRes.text().catch(() => ""));
+        continue;
+      }
+      break;
     }
 
     if (pcRes.status === 201 || pcRes.status === 200) return json({ success: true }, 200, origin);
