@@ -12,6 +12,11 @@ slightly behind him; a gold eyebrow with series + passage; the white logo bottom
 Tuning knobs: --head-w (pastor's head width in px), --face-x (where his face centre lands),
 --head-top (px from the top edge to the top of his head), --wall (x0,y0,x1,y1 of clean wall in the
 source frame to build the backdrop from; defaults to the band left of the pastor).
+
+Biggest title (Dakota, 2026-11-27: "as big as you can make it"): a long hook goes on THREE lines, the
+pastor slides right to free width, and the short last line grows into the space above the logo:
+    --l1 "WHAT'S" --l2 "INFLUENCING" --l3 "YOU?" --lead 0.88 --ink-top 104 --overlap 24 \
+    --grow-last 1.2 --face-x 1120      (110pt on 2 lines -> 180pt lines + a 216pt last line)
 """
 import argparse, os
 import numpy as np
@@ -110,6 +115,16 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--src", required=True)
     ap.add_argument("--l1", required=True); ap.add_argument("--l2", required=True)
+    ap.add_argument("--l3", default="", help="optional third line (gold); a long hook fits much bigger on 3 lines")
+    ap.add_argument("--lead", type=float, default=0.94, help="line pitch as a fraction of the font size "
+                    "(Impact caps are 0.82 of it, so 0.88 leaves a tight 6%% gap)")
+    ap.add_argument("--text-top", type=int, default=108, help="baseline-box top of line 1")
+    ap.add_argument("--ink-top", type=int, default=None, help="put the TOP OF THE LETTERS of line 1 here "
+                    "instead (overrides --text-top; ~98 clears the eyebrow)")
+    ap.add_argument("--max-size", type=int, default=330)
+    ap.add_argument("--grow-last", type=float, default=1.0, help="let the last line grow up to this many "
+                    "times the others' size into the space above the logo (1.2 reads as intentional)")
+    ap.add_argument("--logo-gap", type=int, default=36, help="px kept clear between the grown line's shadow and the logo")
     ap.add_argument("--eyebrow", default="")
     ap.add_argument("--out", required=True)
     ap.add_argument("--head-w", type=int, default=200)
@@ -176,30 +191,51 @@ def main():
     def left_edge(y0, y1):
         cols = np.where(mask[max(0, y0):min(H, y1)].max(axis=0) > 128)[0]
         return int(cols[0]) if len(cols) else W
-    size = 330
+    lines = [t for t in (a.l1, a.l2, a.l3) if t]
+    size = a.max_size
     while size > 90:
         f = ImageFont.truetype(IMPACT, size)
-        b1, b2 = d.textbbox((0, 0), a.l1, font=f), d.textbbox((0, 0), a.l2, font=f)
-        lh = int(size * 0.94)
-        y1 = 108
-        y2 = y1 + lh
-        fits = (x0 + b1[2] <= left_edge(y1, y1 + lh) + a.overlap and
-                x0 + b2[2] <= left_edge(y2, y2 + lh) + a.overlap and y2 + b2[3] < H - 96)
+        boxes = [d.textbbox((0, 0), t, font=f) for t in lines]
+        lh = int(size * a.lead)
+        top = a.text_top if a.ink_top is None else a.ink_top - boxes[0][1]
+        ys = [top + i * lh for i in range(len(lines))]
+        fits = (all(x0 + b[2] <= left_edge(y, y + lh) + a.overlap for b, y in zip(boxes, ys))
+                and ys[-1] + boxes[-1][3] < H - 96)
         if fits: break
-        size -= 4
-    print(f"Impact {size}pt  line1 {b1[2]}px  line2 {b2[2]}px")
-    for text, yy, col in ((a.l1, y1, WHITE), (a.l2, y2, GOLD)):
-        d.text((x0 + 6, yy + 7), text, font=f, fill=(0, 0, 0))     # hard drop shadow, as on 9/20
-        d.text((x0, yy), text, font=f, fill=col)
+        size -= 2
+    print(f"Impact {size}pt  cap {boxes[0][3] - boxes[0][1]}px  widths " + " ".join(str(b[2]) for b in boxes))
+
+    logo = Image.open(os.path.join(HERE, "assets", "logo-white.png")).convert("RGBA")
+    lw = 104; logo = logo.resize((lw, int(logo.height * lw / logo.width)), Image.LANCZOS)
+    logo_top = H - logo.height - 26
+
+    # a short last line (e.g. "YOU?") can grow into the space above the logo; the panel of 11/27 found
+    # 1.5x read as a mismatch and ~1.15-1.2x as intentional, hence the --grow-last cap
+    fonts = [f] * len(lines)
+    if a.grow_last > 1 and len(lines) > 1:
+        ink_top = ys[-1] + boxes[-1][1]
+        s2 = size
+        while s2 + 2 <= size * a.grow_last:
+            g = ImageFont.truetype(IMPACT, s2 + 2)
+            b = d.textbbox((0, 0), lines[-1], font=g)
+            y = ink_top - b[1]
+            if (y + b[3] + 7 > logo_top - a.logo_gap or
+                    x0 + b[2] > left_edge(y + b[1], y + b[3]) + a.overlap):
+                break
+            s2 += 2
+        fonts[-1] = ImageFont.truetype(IMPACT, s2)
+        ys[-1] = ink_top - d.textbbox((0, 0), lines[-1], font=fonts[-1])[1]
+        print(f"last line grown to {s2}pt ({s2 / size:.2f}x)")
+    for i, (text, yy) in enumerate(zip(lines, ys)):
+        d.text((x0 + 6, yy + 7), text, font=fonts[i], fill=(0, 0, 0))     # hard drop shadow, as on 9/20
+        d.text((x0, yy), text, font=fonts[i], fill=WHITE if i == 0 else GOLD)
 
     if a.eyebrow:
         ef = ImageFont.truetype(AVENIR, 22, index=2)                   # Avenir Next Demi Bold
         d.line([(x0, 64), (x0 + 42, 64)], fill=GOLD, width=3)
         spaced(d, (x0 + 56, 50), a.eyebrow.upper(), ef, GOLD, 3)
 
-    logo = Image.open(os.path.join(HERE, "assets", "logo-white.png")).convert("RGBA")
-    lw = 104; logo = logo.resize((lw, int(logo.height * lw / logo.width)), Image.LANCZOS)
-    plate.paste(logo, (x0, H - logo.height - 26), logo)
+    plate.paste(logo, (x0, logo_top), logo)
 
     out = plate.convert("RGBA"); out.alpha_composite(layer)
     os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
