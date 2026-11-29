@@ -1,5 +1,5 @@
 {
-  "updated": "2026-11-26T04:25:42.622Z",
+  "updated": "2026-11-29T21:28:43.275Z",
   "events": [
     {
       "id": "243919192",
@@ -13,7 +13,7 @@
       "location": null,
       "image": "https://images.planningcenterusercontent.com/v1/transform?bucket=resources-production&disposition=inline&expires_at=1796115599&key=uploads%2F434989%2F1w5fcq29pygcck8cao6v564y6vfx&thumb=960x540%23&signature=dc0f19a8256b18987c29e855375db7a1f63a6d92f2f58343d88db548a9d64488",
       "url": "https://arroyo-church-434989.churchcenter.com/calendar/event/243919192",
-      "registerUrl": null,
+      "registerUrl": "https://arroyo-church-434989.churchcenter.com/people/forms/1373890",
       "featured": false,
       "recurrence": null,
       "ics": "data/events/ics/243919192.ics"
