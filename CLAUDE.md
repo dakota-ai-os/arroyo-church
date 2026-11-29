@@ -82,6 +82,12 @@ Read the row that matches your task — open ONLY those files, skip the rest. Do
   Steps, 1216871 Plan Your Visit, or 1320123 Lifted by Love eBook) and labels the submission. Worker code + field map:
   `squarespace/arroyo-connect-worker.js`; deploy with `npx wrangler deploy` from `squarespace/`
   (logged in as dakota@arroyochurch.com). Anti-spam = honeypot + best-effort Turnstile.
+  - **Who PC says submitted it (since 2026-11-27):** website entries read "by Arroyo Website", a
+    dedicated PC login (av+website@arroyochurch.com, Editor + Manage on the 3 forms). The Worker tries
+    its token first (`PC_WEB_APP_ID` / `PC_WEB_SECRET`) and falls back to the original token, made
+    under Josh's login (`PC_APP_ID` / `PC_SECRET`, shows "by Josh Smith"), if it is missing or refused.
+    PC now calls the Application ID the **Client ID**. Older website entries still say "by Josh Smith";
+    the `Submitted via:` line in the message is what tells website entries from hand-typed ones.
 - **Google Search Console** → property `https://www.arroyochurch.com/` under av@arroyochurch.com,
   verified through Google Analytics (removing the site's gtag breaks verification).
 - **Countdown "Watch Live" button** → `youtube.com/@arroyochurch/live` (auto-resolves to the current stream during the Sun 10:00–11:30am window).
