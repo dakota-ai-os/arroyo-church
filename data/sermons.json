@@ -1,13 +1,19 @@
 {
   "series": {
-    "title": "Grace for You",
-    "blurb": "A new message every Sunday.",
-    "playlistUrl": "https://www.youtube.com/playlist?list=PLBlTJb-1c0CQ"
+    "title": "Latest Messages",
+    "blurb": "The newest teaching from Arroyo, including standalone messages.",
+    "playlistUrl": "https://www.youtube.com/@arroyochurch/videos"
   },
   "videos": [
     {
+      "id": "U5YDvnjyfw8",
+      "title": "What to Do When Fear Comes Knocking | 2 Timothy 1 | Arroyo Church",
+      "published": "2026-11-30T07:25:43+00:00",
+      "service": "2026-11-29"
+    },
+    {
       "id": "p_eYa0b4LkQ",
-      "title": "How to Live for God in a Sinful World | Ephesians 5 | Arroyo Church",
+      "title": "How to Stand Out in a Sinful World | Ephesians 5 | Arroyo Church",
       "published": "2026-11-23T07:33:35+00:00",
       "service": "2026-11-22"
     },
@@ -34,13 +40,7 @@
       "title": "Can God Use Me After What I've Done? | Ephesians 3 | Arroyo Church",
       "published": "2026-10-26T06:38:58+00:00",
       "service": "2026-10-25"
-    },
-    {
-      "id": "R2h61C2DHGk",
-      "title": "Can God Restore a Broken Relationship? Ephesians 2 | Arroyo Church",
-      "published": "2026-10-19T06:50:18+00:00",
-      "service": "2026-10-18"
     }
   ],
-  "updated": "2026-11-29"
+  "updated": "2026-11-30"
 }
