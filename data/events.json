@@ -1,23 +1,6 @@
 {
-  "updated": "2026-12-01T23:13:04.847Z",
+  "updated": "2026-12-05T10:42:44.966Z",
   "events": [
-    {
-      "id": "243919192",
-      "eventId": "23565416",
-      "name": "Parents' Night Out",
-      "summary": null,
-      "description": null,
-      "starts": "2026-12-05T01:30:00Z",
-      "ends": "2026-12-05T03:30:00Z",
-      "allDay": false,
-      "location": null,
-      "image": "https://images.planningcenterusercontent.com/v1/transform?bucket=resources-production&disposition=inline&expires_at=1798793999&key=uploads%2F434989%2F1w5fcq29pygcck8cao6v564y6vfx&thumb=960x540%23&signature=889e88fb8d9cccab9e56915ee14916c8f3e1d9b53cdf228d892304f230e52c6d",
-      "url": "https://arroyo-church-434989.churchcenter.com/calendar/event/243919192",
-      "registerUrl": "https://arroyo-church-434989.churchcenter.com/people/forms/1373890",
-      "featured": false,
-      "recurrence": null,
-      "ics": "data/events/ics/243919192.ics"
-    },
     {
       "id": "240733618",
       "eventId": "23155239",
