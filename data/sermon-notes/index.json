@@ -1,6 +1,13 @@
 {
-  "updated": "2026-11-22T00:36:02-08:00",
+  "updated": "2026-12-05T23:00:13-08:00",
   "weeks": [
+    {
+      "service": "2026-12-06",
+      "title": "Marriage: From Mayhem to Meaningful",
+      "speaker": "Pastor Josh Smith",
+      "release_at": "2026-12-06T06:45:00-08:00",
+      "file": "2026-12-06.json"
+    },
     {
       "service": "2026-11-22",
       "title": "How to Stand Out in a Sinful World",
