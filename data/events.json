@@ -1,23 +1,6 @@
 {
-  "updated": "2026-12-05T10:42:44.966Z",
+  "updated": "2026-12-07T00:14:07.955Z",
   "events": [
-    {
-      "id": "240733618",
-      "eventId": "23155239",
-      "name": "Foundations class",
-      "summary": null,
-      "description": null,
-      "starts": "2026-12-06T19:00:00Z",
-      "ends": "2026-12-06T20:00:00Z",
-      "allDay": false,
-      "location": null,
-      "image": null,
-      "url": "https://arroyo-church-434989.churchcenter.com/calendar/event/240733618",
-      "registerUrl": null,
-      "featured": false,
-      "recurrence": null,
-      "ics": "data/events/ics/240733618.ics"
-    },
     {
       "id": "240733621",
       "eventId": "23155243",
