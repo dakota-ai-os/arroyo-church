@@ -191,6 +191,10 @@ def main():
     def left_edge(y0, y1):
         cols = np.where(mask[max(0, y0):min(H, y1)].max(axis=0) > 128)[0]
         return int(cols[0]) if len(cols) else W
+    logo = Image.open(os.path.join(HERE, "assets", "logo-white.png")).convert("RGBA")
+    lw = 104; logo = logo.resize((lw, int(logo.height * lw / logo.width)), Image.LANCZOS)
+    logo_top = H - logo.height - 26
+
     lines = [t for t in (a.l1, a.l2, a.l3) if t]
     size = a.max_size
     while size > 90:
@@ -199,15 +203,14 @@ def main():
         lh = int(size * a.lead)
         top = a.text_top if a.ink_top is None else a.ink_top - boxes[0][1]
         ys = [top + i * lh for i in range(len(lines))]
+        # the last line's shadow keeps --logo-gap px above the logo (12/06: a 3-line hook that filled
+        # the height left ME? 20 px over the logo, the crowding the 11/27 panel rejected)
         fits = (all(x0 + b[2] <= left_edge(y, y + lh) + a.overlap for b, y in zip(boxes, ys))
-                and ys[-1] + boxes[-1][3] < H - 96)
+                and ys[-1] + boxes[-1][3] < H - 96
+                and ys[-1] + boxes[-1][3] + 7 <= logo_top - a.logo_gap)
         if fits: break
         size -= 2
     print(f"Impact {size}pt  cap {boxes[0][3] - boxes[0][1]}px  widths " + " ".join(str(b[2]) for b in boxes))
-
-    logo = Image.open(os.path.join(HERE, "assets", "logo-white.png")).convert("RGBA")
-    lw = 104; logo = logo.resize((lw, int(logo.height * lw / logo.width)), Image.LANCZOS)
-    logo_top = H - logo.height - 26
 
     # a short last line (e.g. "YOU?") can grow into the space above the logo; the panel of 11/27 found
     # 1.5x read as a mismatch and ~1.15-1.2x as intentional, hence the --grow-last cap
