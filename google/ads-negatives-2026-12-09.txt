@@ -1,0 +1,10 @@
+# PROPOSED campaign-level negative keywords (broad), round 3, from the Nov 9–Dec 8 search terms (231 terms, 25 clicked).
+# Apply TOGETHER WITH round 2 (google/ads-negatives-2026-11-09.txt, 52 terms), which was never applied: the campaign still
+# has 130 negatives, and round-2 terms ("unitarian", "well church") kept costing money this month.
+# Tested against all 25 clicked terms: with round 2 these block the 6 off-target ones ($12.69) and none of the good ones.
+# Not included on purpose: mega ("mega church near me" is a fair visitor), protestant (that's us), wednesday (one $0.77 click).
+# Status: PROPOSED — apply only after Dakota approves.
+cantonese
+mustard seed
+tcbc
+spiritual

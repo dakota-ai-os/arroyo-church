@@ -248,6 +248,33 @@ sensitive actions such as adding users and linking accounts; sign-in is not affe
 - **Proposed (not applied):** round-2 negatives in `google/ads-negatives-2026-11-09.txt` (52 terms). Tested against all 35
   clicked terms: they block the 9 off-target ones ($13.70) and none of the good ones.
 
+**Review 2026-12-09 (scheduled run, Nov 9–Dec 8, read-only; no re-sign-in needed, but av@ is now `authuser=1`, not 3 —
+authuser=3 lands on a different Google account's "Verify it's you"; use `authuser=av@arroyochurch.com`):**
+- **Totals:** $118.09 · 1,454 impressions · 94 clicks (was 131) · **CTR 6.46%** (was 9.67%) · avg CPC $1.26 (was $0.93) ·
+  **0 conversions** (second month in a row) · optimization score 72% (was 84.5%). Campaign "Eligible (Limited) — Bid setting
+  limited" (the $2.50 cap). 3 months: 2 conversions for ~$365.
+- **By ad group:** Church in Livermore 59 clicks / $71.49 · Christian / Bible church 21 / $25.76 · Tri-Valley 14 / $20.84 ($1.49 CPC).
+  Top keywords: "church near me" P $26.80/18 · "christian church livermore" P $19.88/15 (14.6% CTR) · "livermore church" P
+  $17.54/15 · [church near me] $15.44/14 at 3.8% CTR (367 impr). Same 4 low-volume + 2 low-QS keywords as before.
+- **Round-2 negatives were NEVER applied** (campaign still at 130). Search terms: 231, 25 clicked, $58.94 visible. Off-target
+  $12.69 (22%): christian unitarian $3.86, well christian church $4.82, cantonese $1.55, tcbc $1.29, spiritual $0.93,
+  mustard seed $0.24. Round 3 (4 terms) proposed in `google/ads-negatives-2026-12-09.txt`, to apply with round 2.
+- **Conversion action "Submit lead form" shows MISCONFIGURED:** "no tag pings in the last 7 days"; last ping Nov 26 11:44 PM,
+  last recorded conversion Sep 29. The tag + label are still on the live /plan-your-visit page and in the footer, and pings only
+  fire on a form submit, so this most likely just means no site-wide Plan-a-Visit/Join-a-Group submit since Nov 26 (GA4 30-day:
+  plan_visit_submit 3, join_group_submit 3, form_start 11). Not yet proven with a test submit.
+- **GA4 cross-check:** google / cpc = 53 sessions, 37 engaged (69.8%), 0 key events (the submit events aren't marked as GA4
+  key events; Google's emails keep nudging this).
+- **Ads/assets:** 3 RSAs Eligible; ad strength Average, Average, Excellent. All 6 sitelinks + callouts Eligible (About and
+  Sermons "Limited" under the religious-belief policy). No auto-created promotion assets listed. Auto-apply OFF (0/20).
+- **Recommendations (came back after the Oct dismissals):** Maximize conversions +11.5%, Improve RSAs +7.6%, Search Partners
+  +2.9%, Add RSAs +2.8%, Customer Match +2.7%, remove redundant keywords +0.8%, "invest $11.99 for 2 clicks".
+- **Email (35 days):** no Ads, Nonprofits, policy or billing emails; only GA4 nudges. No Ad Grants account exists (still on hold).
+- **Proposed (not applied):** (1) apply round 2 + round 3 negatives; (2) re-dismiss Max conversions / Search Partners /
+  Customer Match / budget shift; (3) test-submit Plan a Visit once to clear "Misconfigured" (creates a PC entry to delete);
+  (4) mark plan_visit_submit + join_group_submit as GA4 key events; (5) decision: 3 months, 2 conversions — activate the Ad
+  Grant and pause or shrink the paid test after Christmas.
+
 **Goal — yes, set one.** Campaign goal = Leads. Primary conversion = **Plan a Visit form submit**.
 Secondary = Join a Group submit, Directions click, Call click. Bidding: **Maximize Clicks with a
 $2.50 max-CPC cap** for the first 30–60 days ($4/day is too little for Smart Bidding to learn),
