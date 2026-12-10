@@ -1,23 +1,6 @@
 {
-  "updated": "2026-12-07T00:14:07.955Z",
+  "updated": "2026-12-10T08:18:28.285Z",
   "events": [
-    {
-      "id": "240733621",
-      "eventId": "23155243",
-      "name": "Women's Event",
-      "summary": null,
-      "description": null,
-      "starts": "2026-12-09T08:00:00Z",
-      "ends": "2026-12-10T07:59:59Z",
-      "allDay": true,
-      "location": null,
-      "image": null,
-      "url": "https://arroyo-church-434989.churchcenter.com/calendar/event/240733621",
-      "registerUrl": null,
-      "featured": false,
-      "recurrence": null,
-      "ics": "data/events/ics/240733621.ics"
-    },
     {
       "id": "240733649",
       "eventId": "23155247",
