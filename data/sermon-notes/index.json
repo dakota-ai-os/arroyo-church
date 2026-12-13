@@ -1,6 +1,13 @@
 {
-  "updated": "2026-12-05T23:00:13-08:00",
+  "updated": "2026-12-12T23:00:13-08:00",
   "weeks": [
+    {
+      "service": "2026-12-13",
+      "title": "God’s Guidance for Parenting and Working",
+      "speaker": "Pastor Josh Smith",
+      "release_at": "2026-12-13T06:45:00-08:00",
+      "file": "2026-12-13.json"
+    },
     {
       "service": "2026-12-06",
       "title": "Marriage: From Mayhem to Meaningful",
