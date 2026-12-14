@@ -4,12 +4,12 @@ PRODID:-//Arroyo Church//Events//EN
 CALSCALE:GREGORIAN
 METHOD:PUBLISH
 BEGIN:VEVENT
-UID:240733649@arroyochurch.com
-DTSTAMP:20261025T033031Z
-LAST-MODIFIED:20261025T033031Z
-SEQUENCE:427890
-DTSTART:20261213T193000Z
-DTEND:20261213T203000Z
+UID:240733653@arroyochurch.com
+DTSTAMP:20261214T062708Z
+LAST-MODIFIED:20261214T062708Z
+SEQUENCE:500067
+DTSTART:20270411T183000Z
+DTEND:20270411T193000Z
 SUMMARY:Connect class
 LOCATION:Arroyo Church\, 945 Concannon Blvd\, Livermore\, CA 94550
 DESCRIPTION:The best place to start at Arroyo. You'll hear our mission and 
@@ -19,7 +19,7 @@ DESCRIPTION:The best place to start at Arroyo. You'll hear our mission and
  ission\, and what we believe.\n• Connect to others: find real community 
  and get into a weeknight Connect Group.\n• Connect to your gifts: discov
  er your God-given S.H.A.P.E. and where you can serve.\n\nDetails: https://
- www.arroyochurch.com/events#event-240733649
-URL:https://www.arroyochurch.com/events#event-240733649
+ www.arroyochurch.com/events#event-240733653
+URL:https://www.arroyochurch.com/events#event-240733653
 END:VEVENT
 END:VCALENDAR
