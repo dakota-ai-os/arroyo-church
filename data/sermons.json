@@ -6,6 +6,12 @@
   },
   "videos": [
     {
+      "id": "BDfvYkU9O0w",
+      "title": "God's Guidance for Parenting and Working | Sermon and Worship",
+      "published": "2026-12-14T07:30:37+00:00",
+      "service": "2026-12-13"
+    },
+    {
       "id": "prCe-AZgxag",
       "title": "What Does the Bible Say About Marriage? | Ephesians 5 | Arroyo Church",
       "published": "2026-12-07T07:51:58+00:00",
@@ -34,13 +40,7 @@
       "title": "How to Handle Conflict as a Christian | Ephesians 4 | Arroyo Church",
       "published": "2026-11-09T09:11:57+00:00",
       "service": "2026-11-08"
-    },
-    {
-      "id": "88yKHPDrF68",
-      "title": "How to Pray When Prayer Feels Pointless | Ephesians 3 | Arroyo Church",
-      "published": "2026-11-02T07:50:23+00:00",
-      "service": "2026-11-01"
     }
   ],
-  "updated": "2026-12-13"
+  "updated": "2026-12-15"
 }
