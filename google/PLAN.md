@@ -663,9 +663,9 @@ Requested by Josh via Dakota ("put this new number in yelp… change it on the w
   Photos: Josh asked to get his face off the main photo; Dakota chose to remove all 5 staff headshots (incl. Chris's tan-
   jacket one, which Yelp led with) and upload the logo as a free photo (`thumbnails/out/yelp/arroyo-logo-yelp.jpg`,
   white logo on #0D2530, 1200²). The search-card preview now shows the logo. The **paid logo slot ($1/day) was NOT bought**.
-  Left: the tent event photo, a young woman's headshot (possibly Emily, former staff — ask), the group photo.
+  The young woman's headshot (Emily, former staff) also removed 2026-12-17 on Dakota's OK. Left: logo, tent event photo, group photo.
   The old East Hills page (`rVgGFgmFdc1T3c0fja9N_A`, CLOSED) is no longer under this login; left as is.
 - **Google Business Profile:** already showed (925) 226-1359 when checked (someone updated it first).
 - **Still to do (needs a sign-in Claude can't do):** Apple Business (business.apple.com, signed out) phone → +1 (925) 226-1359;
-  Google Ads call asset (925) 694-0426 → new number (Ads asked to re-confirm the av@ password). Also Facebook/Instagram
+  Google Ads call asset (925) 694-0426 → new number (Ads asked to re-confirm the av@ password). Dakota will sign in to both from home. Also Facebook/Instagram
   page contact info (no access from here).
