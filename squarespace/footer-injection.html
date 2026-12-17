@@ -1215,7 +1215,9 @@ body.collection-68b739b28750bd7e337593bd .ac-page-cta{display:none!important}
       '<div><h3>Contact</h3><ul><li><a href="mailto:josh@arroyochurch.com">josh@arroyochurch.com</a></li><li><a href="tel:+19252261359">(925) 226-1359</a></li></ul></div>'+
       '</div><div class="foot-bottom"><span>&copy; 2026 Arroyo Church &middot; Livermore, CA</span><span>&ldquo;I will make a way in the wilderness and rivers in the desert.&rdquo; &mdash; Isaiah 43:19</span></div></div>';
     if(nf && nf.parentNode){ nf.parentNode.insertBefore(foot, nf.nextSibling); } else { document.body.appendChild(foot); }
-    document.documentElement.classList.add('ac-footer-on');
+    /* keep the native footer visible on the *.squarespace.com editing domain, so "Edit Footer" works there
+       (its hidden Contact block still ships in every page's HTML; 2026-12-17 it held the old phone number) */
+    if(!/\.squarespace\.com$/.test(location.hostname)) document.documentElement.classList.add('ac-footer-on');
   }
   /* ---- per-page helpers (reused by M6-M11) ---- */
   function pageIs(p){ return location.pathname.replace(/\/+$/,'')===p; }
