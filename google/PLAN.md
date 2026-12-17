@@ -650,3 +650,22 @@ Fixed in `squarespace/footer-injection.html` (commits 1e8e9e3 + 781b634, both de
   conversions, on the exact page the ads point at. Both sources now map to `plan_visit_submit`.
 - Checked live on desktop and at 390px: form renders, fields stack full width, nothing overflows, no
   console errors, native block hidden, one copy only, bottom CTA anchors to `#ac-visit-form`.
+
+## 2026-12-17 — new church phone (925) 226-1359 (replaces 694-0426) + Yelp photos
+Requested by Josh via Dakota ("put this new number in yelp… change it on the website too"; Dakota: replace everywhere).
+- **Website:** every contact block, form error message and the text link in `squarespace/footer-injection.html` (aabe8b3);
+  HEADER Church JSON-LD `telephone` edited in place to `+1-925-226-1359` (only that value); the hidden native Squarespace
+  site-footer Contact block (it ships in every page's HTML) edited via Edit Site Footer, which now works because the
+  footer script no longer hides `#footer-sections` on the `*.squarespace.com` editing domain (43024ff); live posts
+  "What to Wear to Church" + "Christmas Eve Candlelight Service" body text. Squarespace Settings → Business Information
+  has no phone (empty), nothing to change. Verified: 0 old / new everywhere on the public HTML (home + 76 posts sample).
+- **Yelp** (`73urM3xpc70b8Og0olohgg`): phone → (925) 226-1359 (Basic Info; Yelp reviews it against the website — "Success").
+  Photos: Josh asked to get his face off the main photo; Dakota chose to remove all 5 staff headshots (incl. Chris's tan-
+  jacket one, which Yelp led with) and upload the logo as a free photo (`thumbnails/out/yelp/arroyo-logo-yelp.jpg`,
+  white logo on #0D2530, 1200²). The search-card preview now shows the logo. The **paid logo slot ($1/day) was NOT bought**.
+  Left: the tent event photo, a young woman's headshot (possibly Emily, former staff — ask), the group photo.
+  The old East Hills page (`rVgGFgmFdc1T3c0fja9N_A`, CLOSED) is no longer under this login; left as is.
+- **Google Business Profile:** already showed (925) 226-1359 when checked (someone updated it first).
+- **Still to do (needs a sign-in Claude can't do):** Apple Business (business.apple.com, signed out) phone → +1 (925) 226-1359;
+  Google Ads call asset (925) 694-0426 → new number (Ads asked to re-confirm the av@ password). Also Facebook/Instagram
+  page contact info (no access from here).
