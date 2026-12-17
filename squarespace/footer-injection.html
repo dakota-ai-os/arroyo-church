@@ -489,6 +489,8 @@ html.ac-evd-lock #ac-cur-dot,html.ac-evd-lock #ac-cur-ring{opacity:0} /* the cus
 .tcard .t-facts .role{font-size:.78rem;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:#e3bd6a}
 .tcard .t-facts p{font-size:.88rem;line-height:1.6;color:rgba(238,246,247,.66);margin:0}
 .tcard .t-facts p strong{color:#bfe7ee;font-weight:700}
+.tcard .t-toggle .t-email{font-size:.82rem;color:rgba(255,255,255,.88);margin-top:.3rem;word-break:break-all}
+.tcard .t-facts a.t-email{pointer-events:auto;font-size:.86rem;color:#bfe7ee!important;text-decoration:underline;text-underline-offset:3px;word-break:break-all}
 .ac-sronly{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .elders{margin-top:4.5rem}
 .elders .lead{max-width:72ch;color:rgba(22,36,43,.66);margin-top:1rem}
@@ -1210,7 +1212,7 @@ body.collection-68b739b28750bd7e337593bd .ac-page-cta{display:none!important}
       '<div class="foot-brand"><img src="https://images.squarespace-cdn.com/content/v1/68532fdd269d6a05dbb80b84/d0643920-775c-4c1f-945b-9a8771e757cf/logo-black.png?format=500w" alt="Arroyo Church logo"><p>Knowing and showing the love of Jesus in the Bay Area and beyond.</p><div class="socials">'+fb+ig+yt+'</div></div>'+
       '<div><h3>Visit</h3><ul><li><a href="/plan-your-visit">945 Concannon Blvd<br>Livermore, CA 94550</a></li><li><a href="/plan-your-visit">Sundays &middot; 10:00 AM</a></li></ul></div>'+
       '<div><h3>Explore</h3><ul><li><a href="/about">About</a></li><li><a href="/team">Team</a></li><li><a href="/about">Beliefs</a></li><li><a href="/messages">Sermons</a></li><li><a href="https://links.arroyochurch.com/notes/" data-notes-src="sermon_notes_footer">Sermon Notes</a></li><li><a href="/connect">Connect Groups</a></li><li><a href="/give">Give</a></li></ul></div>'+
-      '<div><h3>Contact</h3><ul><li><a href="mailto:josh@arroyochurch.com">josh@arroyochurch.com</a></li><li><a href="tel:+19256940426">(925) 694-0426</a></li></ul></div>'+
+      '<div><h3>Contact</h3><ul><li><a href="mailto:josh@arroyochurch.com">josh@arroyochurch.com</a></li><li><a href="tel:+19252261359">(925) 226-1359</a></li></ul></div>'+
       '</div><div class="foot-bottom"><span>&copy; 2026 Arroyo Church &middot; Livermore, CA</span><span>&ldquo;I will make a way in the wilderness and rivers in the desert.&rdquo; &mdash; Isaiah 43:19</span></div></div>';
     if(nf && nf.parentNode){ nf.parentNode.insertBefore(foot, nf.nextSibling); } else { document.body.appendChild(foot); }
     document.documentElement.classList.add('ac-footer-on');
@@ -1316,10 +1318,10 @@ body.collection-68b739b28750bd7e337593bd .ac-page-cta{display:none!important}
     if(!anchor || document.getElementById('ac-team')) return;
     var B='https://images.squarespace-cdn.com/content/v1/68532fdd269d6a05dbb80b84/';
     var staff=[
-      ['Josh Smith','Lead Pastor',B+'d341cec6-03de-4fdc-a82a-58b313c05511/0T7A5422.jpg?format=900w','I met my wife, Jamie, in elementary school. We now have three daughters that I adore!','I&rsquo;m a diehard 49ers and Warriors fan.'],
+      ['Josh Smith','Lead Pastor',B+'d341cec6-03de-4fdc-a82a-58b313c05511/0T7A5422.jpg?format=900w','I met my wife, Jamie, in elementary school. We now have three daughters that I adore!','I&rsquo;m a diehard 49ers and Warriors fan.','josh@arroyochurch.com'],
       ['Cristian Ayquipa','Associate Pastor',B+'ed4bc52c-86ca-4ecd-9ddd-5d4ecd94c090/0T7A5425.jpg?format=900w','I met my wife at Bible college. We have two amazing sons!','I love making coffee!'],
       ['Chris Rogers','Worship Pastor',B+'41b94240-6986-4b91-b5e2-10ee2685869c/0T7A5431-2.jpg?format=900w','My wife &amp; kids love the Tri-Valley!','Music has always been my passion!'],
-      ['Adi Cagle','Children&rsquo;s Ministry Director',B+'caaf53b7-b673-46b6-8394-af69aeba65ef/0T7A5428.jpg?format=900w','','I love baking cookies!'],
+      ['Adi Cagle','Children&rsquo;s Ministry Director',B+'caaf53b7-b673-46b6-8394-af69aeba65ef/0T7A5428.jpg?format=900w','I&rsquo;m the oldest of all my siblings!','I love baking cookies!'],
       ['Elijah Merrell','Media Coordinator',B+'fbd2704f-568d-4dbb-a302-a491f5f6f28e/0T7A5433.jpg?format=900w','I am a pastor&rsquo;s kid.','I enjoy being creative with content and music!'],
       ['Janna Chestnut','Women&rsquo;s Ministry Director',B+'d26f2702-88a5-4707-8a64-2d3f2bf8a9e0/201225612_10225910144448549_5580392780219787886_n.jpg?format=900w','I have five grown up children!','I have lived in the East Bay my whole life.']
     ];
@@ -1328,7 +1330,7 @@ body.collection-68b739b28750bd7e337593bd .ac-page-cta{display:none!important}
       ['Dakota Yates','Elder &middot; Vice President',B+'93b90642-39cb-4a5d-8d74-8b80b51be354/6.jpg?format=600w'],
       ['Mason Fountain','Elder &middot; Treasurer',B+'d14d2d39-716e-4b74-a068-d6177126c1b9/IMG_9F380B7F72B9-1.jpeg?format=600w']
     ];
-    var sHtml=staff.map(function(s){ return '<div class="tcard ac-rev"><img src="'+s[2]+'" alt="'+s[0]+'" loading="lazy"><div class="t-scrim"></div><button class="t-toggle" aria-expanded="false"><span class="t-name">'+s[0]+'</span><span class="role">'+s[1]+'</span></button><div class="t-facts"><h3>'+s[0]+'</h3><div class="role">'+s[1]+'</div>'+(s[3]?'<p><strong>Family fact:</strong> '+s[3]+'</p>':'')+'<p><strong>Fun fact:</strong> '+s[4]+'</p></div></div>'; }).join('');
+    var sHtml=staff.map(function(s){ return '<div class="tcard ac-rev"><img src="'+s[2]+'" alt="'+s[0]+'" loading="lazy"><div class="t-scrim"></div><button class="t-toggle" aria-expanded="false"><span class="t-name">'+s[0]+'</span><span class="role">'+s[1]+'</span>'+(s[5]?'<span class="t-email">'+s[5]+'</span>':'')+'</button><div class="t-facts"><h3>'+s[0]+'</h3><div class="role">'+s[1]+'</div>'+(s[5]?'<a class="t-email" href="mailto:'+s[5]+'">'+s[5]+'</a>':'')+(s[3]?'<p><strong>Family fact:</strong> '+s[3]+'</p>':'')+'<p><strong>Fun fact:</strong> '+s[4]+'</p></div></div>'; }).join('');
     var eHtml=elders.map(function(e){ return '<div class="ecard ac-rev"><div class="e-img"><img src="'+e[2]+'" alt="'+e[0]+'" loading="lazy"></div><h3>'+e[0]+'</h3><div class="role">'+e[1]+'</div></div>'; }).join('');
     var eld='Each member of our elder board meets the qualifications for elders found in Titus 1:5&ndash;9 and 1 Timothy 3:1&ndash;7. The elders shepherd the church body, steward its resources, and provide support and accountability for our Lead Pastor. Our elders also serve as the board of directors for Arroyo Church since every non-profit corporation is required by law to have a board of directors.';
     var sec=document.createElement('section'); sec.className='ac-sec'; sec.id='ac-team';
@@ -1464,7 +1466,7 @@ body.collection-68b739b28750bd7e337593bd .ac-page-cta{display:none!important}
             card.innerHTML='<div class="vf-done"><div class="vf-check">&#10003;</div><h3 tabindex="-1">Thanks, <span class="vf-name"></span>!</h3><p>We got your request &mdash; one of our group leaders will reach out soon to help you get connected.</p></div>';
             card.querySelector('.vf-name').textContent=name||'friend'; var h=card.querySelector('h3'); if(h) h.focus();
           } else { throw new Error((j&&j.message)||'failed'); } })
-        .catch(function(){ btn.disabled=false; btn.textContent=orig; if(window.turnstile&&tsId!==null){ try{ window.turnstile.reset(tsId); }catch(e){} } if(err){ err.style.color=''; err.textContent="Sorry — something went wrong. Please email josh@arroyochurch.com or call (925) 694-0426 and we'll get you connected."; } });
+        .catch(function(){ btn.disabled=false; btn.textContent=orig; if(window.turnstile&&tsId!==null){ try{ window.turnstile.reset(tsId); }catch(e){} } if(err){ err.style.color=''; err.textContent="Sorry — something went wrong. Please email josh@arroyochurch.com or call (925) 226-1359 and we'll get you connected."; } });
     }
     form.addEventListener('submit',function(e){ e.preventDefault();
       if(!form.checkValidity()){ form.reportValidity(); return; }
@@ -1556,7 +1558,7 @@ body.collection-68b739b28750bd7e337593bd .ac-page-cta{display:none!important}
             card.innerHTML='<div class="vf-done"><div class="vf-check">&#10003;</div><h3 tabindex="-1">You&rsquo;re in, <span class="vf-name"></span>!</h3><p>Thanks for signing up for the Connect Class. Someone from our team will reach out soon with the next date and all the details.</p></div>';
             card.querySelector('.vf-name').textContent=name||'friend'; var h=card.querySelector('h3'); if(h) h.focus();
           } else { throw new Error((j&&j.message)||'failed'); } })
-        .catch(function(){ btn.disabled=false; btn.textContent=orig; if(window.turnstile&&tsId!==null){ try{ window.turnstile.reset(tsId); }catch(e){} } if(err){ err.style.color=''; err.textContent="Sorry — something went wrong. Please email josh@arroyochurch.com or call (925) 694-0426 and we'll get you signed up."; } });
+        .catch(function(){ btn.disabled=false; btn.textContent=orig; if(window.turnstile&&tsId!==null){ try{ window.turnstile.reset(tsId); }catch(e){} } if(err){ err.style.color=''; err.textContent="Sorry — something went wrong. Please email josh@arroyochurch.com or call (925) 226-1359 and we'll get you signed up."; } });
     }
     form.addEventListener('submit',function(e){ e.preventDefault();
       if(!form.checkValidity()){ form.reportValidity(); return; }
@@ -1671,7 +1673,7 @@ body.collection-68b739b28750bd7e337593bd .ac-page-cta{display:none!important}
     var pin='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 21s-7-5.6-7-11a7 7 0 1114 0c0 5.4-7 11-7 11z"/><circle cx="12" cy="10" r="2.6"/></svg>';
     var clock='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2.5"/></svg>';
     var mail='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16v12H4z"/><path d="M4 7l8 6 8-6"/></svg>';
-    var meta='<div class="vm ac-rev"><div class="ic">'+pin+'</div><div><h3>Location</h3><p><a href="https://www.google.com/maps/dir/?api=1&destination=945+Concannon+Blvd,+Livermore,+CA+94550" target="_blank" rel="noopener">945 Concannon Blvd, Livermore, CA 94550</a><br><span style="font-weight:500;color:rgba(22,36,43,.66);font-size:.9rem">The worship center is the round building.</span></p></div></div><div class="vm ac-rev"><div class="ic">'+clock+'</div><div><h3>Service time</h3><p>Sundays &middot; 10:00 AM</p></div></div><div class="vm ac-rev"><div class="ic">'+mail+'</div><div><h3>Contact</h3><p><a href="mailto:josh@arroyochurch.com">josh@arroyochurch.com</a><br><a href="tel:+19256940426">(925) 694-0426</a></p></div></div>';
+    var meta='<div class="vm ac-rev"><div class="ic">'+pin+'</div><div><h3>Location</h3><p><a href="https://www.google.com/maps/dir/?api=1&destination=945+Concannon+Blvd,+Livermore,+CA+94550" target="_blank" rel="noopener">945 Concannon Blvd, Livermore, CA 94550</a><br><span style="font-weight:500;color:rgba(22,36,43,.66);font-size:.9rem">The worship center is the round building.</span></p></div></div><div class="vm ac-rev"><div class="ic">'+clock+'</div><div><h3>Service time</h3><p>Sundays &middot; 10:00 AM</p></div></div><div class="vm ac-rev"><div class="ic">'+mail+'</div><div><h3>Contact</h3><p><a href="mailto:josh@arroyochurch.com">josh@arroyochurch.com</a><br><a href="tel:+19252261359">(925) 226-1359</a></p></div></div>';
     var steps='<div class="step ac-rev"><div class="s-num">01</div><h3>Worship</h3><p>We start each gathering with a few songs of worship together.</p></div><div class="step ac-rev"><div class="s-num">02</div><h3>Message</h3><p>A Bible-centered sermon that bridges God&rsquo;s word to your everyday life.</p></div><div class="step ac-rev"><div class="s-num">03</div><h3>Prayer</h3><p>We close with a few more songs, and our pastoral team is available to pray with anyone who needs it.</p></div>';
     var DB='https://dakota-ai-os.github.io/arroyo-church/assets/descent/';
     var imgFrames=['aerial_1.jpg','aerial_2.jpg','aerial_3.jpg','aerial_4.jpg','aerial_5.jpg'];
@@ -1713,7 +1715,7 @@ body.collection-68b739b28750bd7e337593bd .ac-page-cta{display:none!important}
             var h=wrap.querySelector('h3'); if(h) h.focus();
           } else { throw new Error((j&&j.message)||'failed'); }
         })
-        .catch(function(){ btn.disabled=false; btn.textContent=orig; if(err) err.textContent="Sorry — something went wrong on our end. Please email josh@arroyochurch.com or call (925) 694-0426 and we'll save you a seat."; });
+        .catch(function(){ btn.disabled=false; btn.textContent=orig; if(err) err.textContent="Sorry — something went wrong on our end. Please email josh@arroyochurch.com or call (925) 226-1359 and we'll save you a seat."; });
     });
   }
   /* ---- the fly-in: scroll-scrubbed descent from the Bay Area to a seat ---- */
@@ -1873,7 +1875,7 @@ body.collection-68b739b28750bd7e337593bd .ac-page-cta{display:none!important}
               wrap.querySelector('.vf-name').textContent=nm||'friend'; /* textContent so a name can't inject markup */
               var h=wrap.querySelector('h3'); if(h) h.focus();
             } else { throw new Error('failed'); } })
-          .catch(function(){ btn.disabled=false; btn.textContent=orig; if(err) err.textContent="Sorry — something went wrong. Please email josh@arroyochurch.com or call (925) 694-0426 and we'll take care of it."; });
+          .catch(function(){ btn.disabled=false; btn.textContent=orig; if(err) err.textContent="Sorry — something went wrong. Please email josh@arroyochurch.com or call (925) 226-1359 and we'll take care of it."; });
       });
     })(CFG[ci]); }
   }
@@ -1917,7 +1919,7 @@ body.collection-68b739b28750bd7e337593bd .ac-page-cta{display:none!important}
       +'<div class="ct-actions"><div class="ct-nudge" role="alert" aria-live="polite"></div><button type="button" class="btn btn-river ct-continue" id="ac-ct-continue">Continue &rarr;</button></div>'
       +'<div class="ct-or">or</div>'
       +'<div class="ct-give-block"><p class="ct-give-ey">Here to give?</p><a class="ct-give-btn" id="ac-ct-give" href="'+giveURL+'">'+icGift+'<span>Give to Arroyo</span> &rarr;</a></div>'
-      +'<p class="ct-text">Prefer to talk? Text or call us at <a href="sms:+19256940426">(925) 694-0426</a></p>'
+      +'<p class="ct-text">Prefer to talk? Text or call us at <a href="sms:+19252261359">(925) 226-1359</a></p>'
     +'</div>';
     var s2='<div class="ct-screen ct-s2" id="ac-ct-s2" hidden>'
       +'<div class="visit-form ct-form"><div class="vf-head"><p class="eyebrow">Almost there</p><h3 id="ac-ct-fh" tabindex="-1">Where can we reach you?</h3><p class="vf-sub" id="ac-ct-fsub">So a real person from our team can follow up this week.</p></div>'
@@ -1997,7 +1999,7 @@ body.collection-68b739b28750bd7e337593bd .ac-page-cta{display:none!important}
       fetch(WORKER,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
         .then(function(r){ return r.json(); })
         .then(function(j){ if(j&&j.success){ acTrack(data.source); showDone(data.first, hasDecision); } else { throw new Error('failed'); } })
-        .catch(function(){ btn.disabled=false; btn.innerHTML=orig; if(window.turnstile&&tsId!==null){ try{ window.turnstile.reset(tsId); }catch(e){} } if(err){ err.style.color=''; err.textContent="Sorry — something went wrong. Please text or call us at (925) 694-0426 and we'll take care of it."; } });
+        .catch(function(){ btn.disabled=false; btn.innerHTML=orig; if(window.turnstile&&tsId!==null){ try{ window.turnstile.reset(tsId); }catch(e){} } if(err){ err.style.color=''; err.textContent="Sorry — something went wrong. Please text or call us at (925) 226-1359 and we'll take care of it."; } });
     }
     form.addEventListener('submit',function(e){ e.preventDefault();
       if(!form.checkValidity()){ form.reportValidity(); return; }
@@ -2429,7 +2431,7 @@ body.collection-68b739b28750bd7e337593bd .ac-page-cta{display:none!important}
       +'<button type="button" class="btn btn-ghost-dark evl-cta evd-share" data-evd-share>'+acEvIcShare+'Share</button></div>'
       +acEvCalMenu(ev,'evd-cal',true)
       +'<p class="evd-status" role="status" aria-live="polite"></p>'
-      +'<div class="evd-new"><p>Questions? <a href="mailto:josh@arroyochurch.com">josh@arroyochurch.com</a> &middot; <a href="tel:+19256940426">(925) 694-0426</a></p></div></div>';
+      +'<div class="evd-new"><p>Questions? <a href="mailto:josh@arroyochurch.com">josh@arroyochurch.com</a> &middot; <a href="tel:+19252261359">(925) 226-1359</a></p></div></div>';
   }
   function acEvdEl(){
     if(acEvd) return acEvd;
