@@ -73,7 +73,7 @@ def tame_red(img, k):
     return Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8))
 
 
-def skin_hue(img, target):
+def skin_hue(img, target, chroma=0.88, max_chroma=0.0, shadow_floor=0.2):
     """Turn the pastor's skin toward a natural LAB hue. Warm stage light leaves him at hue 16 (pink-red, a=22
     b=6); the approved 2026-10-01 photos measure hue 47-51 at chroma 18-20. Cutting red alone left him
     "colorless while still being red", and shifting every pixel by one offset turned his jaw olive
@@ -85,10 +85,13 @@ def skin_hue(img, target):
     L, A, B = lab[..., 0] / 255, lab[..., 1] - 128, lab[..., 2] - 128
     C, H = np.hypot(A, B), np.degrees(np.arctan2(B, A))
     step = lambda x, lo, hi: np.clip((x - lo) / (hi - lo), 0, 1)
-    mask = step(C, 7, 13) * (1 - step(C, 36, 46)) * step(H, -20, -5) * (1 - step(H, 55, 75)) * step(L, 0.2, 0.32)
+    mask = step(C, 7, 13) * (1 - step(C, 36, 46)) * step(H, -20, -5) * (1 - step(H, 55, 75)) * step(L, shadow_floor, shadow_floor + 0.12)
     mask = cv2.GaussianBlur(mask.astype(np.float32), (0, 0), 1.5)
     rad = np.radians(H + 0.85 * mask * (target - H))
-    C = C * (1 - 0.12 * mask)
+    C = C * (1 - (1 - chroma) * mask)
+    if max_chroma:      # 12/20: soft knee so hot temples/hairline don't run sunburnt (judges: C > ~34 reads ruddy)
+        over = np.clip(C - max_chroma, 0, None)
+        C = C - mask * (over - 6 * np.log1p(over / 6))
     lab[..., 1] = 128 + C * np.cos(rad)
     lab[..., 2] = 128 + C * np.sin(rad)
     return Image.fromarray(cv2.cvtColor(np.clip(lab, 0, 255).astype(np.uint8), cv2.COLOR_LAB2RGB))
@@ -101,6 +104,67 @@ def soften_skin(img, amount=0.7, sharpen=45):
     smooth = cv2.bilateralFilter(arr, 7, 40, 7)
     out = Image.fromarray((arr * (1 - amount) + smooth * amount).astype(np.uint8))
     return out.filter(ImageFilter.UnsharpMask(radius=1.6, percent=sharpen, threshold=2))
+
+
+def vibrance(img, k, alpha=None):
+    """Saturation boost weighted toward the LESS saturated pixels (a photo-editor 'vibrance'), so a flat
+    stream frame gains colour without already-strong colours (lips, tree lights) going neon. k 0..1."""
+    if k <= 0: return img
+    import cv2
+    hsv = cv2.cvtColor(np.array(img.convert("RGB")), cv2.COLOR_RGB2HSV).astype(np.float32)
+    sat = hsv[..., 1] / 255
+    hsv[..., 1] = np.clip(255 * (sat + k * sat * (1 - sat) * 1.6), 0, 255)
+    return Image.fromarray(cv2.cvtColor(hsv.astype(np.uint8), cv2.COLOR_HSV2RGB))
+
+
+def local_contrast(img, k):
+    """CLAHE on LAB L only (no colour shift): gives a soft 1080p frame some punch. k 0..1 blend."""
+    if k <= 0: return img
+    import cv2
+    lab = cv2.cvtColor(np.array(img.convert("RGB")), cv2.COLOR_RGB2LAB)
+    L = lab[..., 0]
+    eq = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8)).apply(L)
+    lab[..., 0] = np.clip(L * (1 - k) + eq * k, 0, 255).astype(np.uint8)
+    return Image.fromarray(cv2.cvtColor(lab, cv2.COLOR_LAB2RGB))
+
+
+def glow(plate, k, warm=(255, 196, 120)):
+    """Bloom the backdrop's highlights (Christmas-tree lights) into soft warm orbs: real pixels, no AI.
+    Bright points are isolated, spread with a disc blur like lens bokeh, tinted warm and screened back."""
+    if k <= 0: return plate
+    import cv2
+    arr = np.array(plate.convert("RGB")).astype(np.float32) / 255
+    lum = arr @ np.array([0.299, 0.587, 0.114], np.float32)
+    hi = np.clip((lum - 0.62) / 0.3, 0, 1)
+    disc = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (17, 17)).astype(np.float32); disc /= disc.sum()
+    orbs = cv2.filter2D(hi, -1, disc)
+    halo = cv2.GaussianBlur(hi, (0, 0), 18)
+    m = np.clip(orbs * 2.2 + halo * 1.4, 0, 1)[..., None] * k
+    tint = np.array(warm, np.float32) / 255
+    out = 1 - (1 - arr) * (1 - m * tint)
+    return Image.fromarray(np.clip(out * 255, 0, 255).astype(np.uint8))
+
+
+def plate_hues(plate, amber=0.0, green=0.0):
+    """Backdrop-only colour moves (never touches the pastor layer):
+    amber: turn the rose/salmon curtain (LAB hue ~5-35) toward candle-gold (~58) at the same lightness, so it
+           stops matching his skin; green: deepen the tree's dull olive (hue ~95-200) toward richer emerald."""
+    if amber <= 0 and green <= 0: return plate
+    import cv2
+    lab = cv2.cvtColor(np.array(plate.convert("RGB")), cv2.COLOR_RGB2LAB).astype(np.float32)
+    A, B = lab[..., 1] - 128, lab[..., 2] - 128
+    C, Hh = np.hypot(A, B), np.degrees(np.arctan2(B, A))
+    step = lambda x, lo, hi: np.clip((x - lo) / (hi - lo), 0, 1)
+    if amber > 0:
+        m = amber * step(C, 4, 10) * step(Hh, -5, 8) * (1 - step(Hh, 35, 50))
+        Hh = Hh + m * (58 - Hh)
+    if green > 0:
+        g = green * step(C, 3, 8) * step(Hh, 95, 115) * (1 - step(Hh, 190, 215))
+        Hh = Hh + g * 0.35 * (160 - Hh)
+        C = C * (1 + 0.35 * g)
+    lab[..., 1] = 128 + C * np.cos(np.radians(Hh))
+    lab[..., 2] = 128 + C * np.sin(np.radians(Hh))
+    return Image.fromarray(cv2.cvtColor(np.clip(lab, 0, 255).astype(np.uint8), cv2.COLOR_LAB2RGB))
 
 
 def spaced(draw, xy, text, font, fill, track):
@@ -139,6 +203,23 @@ def main():
     ap.add_argument("--smooth", type=float, default=0.7, help="0..1 skin smoothing blend; keep low on real video frames")
     ap.add_argument("--sharpen", type=int, default=45, help="UnsharpMask percent")
     ap.add_argument("--overlap", type=int, default=22, help="px the text may run behind the pastor")
+    ap.add_argument("--skin-chroma", type=float, default=0.88, help="skin chroma kept by --skin-hue (0.88 = "
+                    "the 11/09 setting; 12/20 Dakota wanted more colour: try 1.0-1.15)")
+    ap.add_argument("--subject-vibrance", type=float, default=0.0, help="0..1 vibrance on the pastor layer")
+    ap.add_argument("--subject-contrast", type=float, default=0.0, help="0..1 CLAHE local contrast on the pastor (L only)")
+    ap.add_argument("--plate-sat", type=float, default=1.0, help="backdrop saturation (1 = unchanged)")
+    ap.add_argument("--plate-vibrance", type=float, default=0.0, help="0..1 vibrance on the backdrop")
+    ap.add_argument("--plate-blur", type=float, default=5.0, help="backdrop Gaussian blur radius")
+    ap.add_argument("--glow", type=float, default=0.0, help="0..1 warm bloom on backdrop highlights (tree lights)")
+    ap.add_argument("--scrim", type=int, default=150, help="max opacity 0..255 of the left scrim behind the type")
+    ap.add_argument("--scrim-color", default="8,6,4", help="scrim colour r,g,b (a deep green/red keeps colour)")
+    ap.add_argument("--scrim-w", type=int, default=760, help="px the scrim fades over")
+    ap.add_argument("--skin-max-chroma", type=float, default=0.0, help="soft cap on skin chroma (0 = off; ~34 keeps "
+                    "hot temples from reading sunburnt)")
+    ap.add_argument("--skin-shadow-floor", type=float, default=0.2, help="LAB L below which --skin-hue fades out "
+                    "(0.2 = old; ~0.12 also corrects pink-mauve jaw/stubble shadows)")
+    ap.add_argument("--plate-amber", type=float, default=0.0, help="0..1 turn a rose/salmon backdrop toward candle-gold")
+    ap.add_argument("--plate-green", type=float, default=0.0, help="0..1 richer emerald in the backdrop's greens")
     ap.add_argument("--model", default="isnet-general-use",
                     help="rembg model; birefnet-general keeps a dark sweater against the dark wall that isnet "
                          "drops (2026-10-25: isnet lost half of Josh)")
@@ -164,20 +245,23 @@ def main():
         wall = wide
     k = max(W / wall.width, H / wall.height)
     wall = wall.resize((int(wall.width * k) + 1, int(wall.height * k) + 1), Image.LANCZOS)
-    plate = wall.crop((0, 0, W, H)).filter(ImageFilter.GaussianBlur(5))
+    plate = wall.crop((0, 0, W, H)).filter(ImageFilter.GaussianBlur(a.plate_blur))
     plate = ImageEnhance.Brightness(plate).enhance(a.wall_bright)
+    if a.plate_sat != 1: plate = ImageEnhance.Color(plate).enhance(a.plate_sat)
+    plate = glow(plate_hues(vibrance(plate, a.plate_vibrance), a.plate_amber, a.plate_green), a.glow)
 
     # left scrim so the type reads
     scrim = Image.new("L", (W, H))
     sd = ImageDraw.Draw(scrim)
     for x in range(W):
-        sd.line([(x, 0), (x, H)], fill=int(150 * max(0.0, 1 - x / 760) ** 1.3))
-    plate = Image.composite(Image.new("RGB", (W, H), (8, 6, 4)), plate, scrim)
+        sd.line([(x, 0), (x, H)], fill=int(a.scrim * max(0.0, 1 - x / a.scrim_w) ** 1.3))
+    plate = Image.composite(Image.new("RGB", (W, H), tuple(map(int, a.scrim_color.split(",")))), plate, scrim)
 
     # --- pastor layer, scaled and placed ---
     pw, ph = int(src.width * s), int(src.height * s)
     pl = person.resize((pw, ph), Image.LANCZOS)
-    rgb = soften_skin(skin_hue(tame_red(pl.convert("RGB"), a.tame_red), a.skin_hue), a.smooth, a.sharpen)
+    rgb = skin_hue(tame_red(pl.convert("RGB"), a.tame_red), a.skin_hue, a.skin_chroma, a.skin_max_chroma, a.skin_shadow_floor)
+    rgb = soften_skin(local_contrast(vibrance(rgb, a.subject_vibrance), a.subject_contrast), a.smooth, a.sharpen)
     rgb.putalpha(pl.split()[-1])
     ox = int(a.face_x - cx * s)
     oy = int(a.head_top - top * s)
