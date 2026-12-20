@@ -302,6 +302,12 @@ check("...a December email for a January Sunday keeps next year",
       s.sunday_from_subject("Sermon Notes for 1/3/27", datetime(2026, 12, 31, 20, 0, tzinfo=timezone.utc)).date().isoformat() == "2027-01-03")
 check("...and a subject date that fits no year falls back to the Sunday after it was sent",
       s.sunday_from_subject("Sermon Notes for 6/1/26", sat).date().isoformat() == "2026-11-01")
+dec19 = datetime(2026, 12, 20, 5, 24, tzinfo=timezone.utc)   # Sat 12/19 9:24 PM Pacific
+check("2026-12-20: a subject dated the Saturday it was sent ('12/19/26') is the next day's service",
+      s.sunday_from_subject("Sermon Notes 12/19/26", dec19).date().isoformat() == "2026-12-20")
+check("...a Sunday date is untouched", s.sunday_from_subject("Sermon Notes 12/20/26", dec19).date().isoformat() == "2026-12-20")
+check("...and a midweek service date (Christmas Eve) stands",
+      s.sunday_from_subject("Sermon Notes 12/24/26", dec19).date().isoformat() == "2026-12-24")
 
 print("parse_structure: Josh's lone-'N.' Google-Docs outline")
 _, rest = s.split_title_and_body(OUTLINE)

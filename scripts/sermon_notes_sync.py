@@ -866,7 +866,11 @@ def sunday_from_subject(subject, fallback):
             if -7 <= (cand.date() - sent.date()).days <= 180:
                 fits.append(cand)
         if fits:
-            return fits[0]                    # the subject's own year first, when it fits
+            svc = fits[0]                     # the subject's own year first, when it fits
+            # 2026-12-20: Josh dated Sunday's outline the Saturday he sent it ("12/19/26"), so all
+            # six attempts read it as an older week and skipped it. There is no Saturday service:
+            # a Saturday date means the next day. Other weekdays stand (12/24 is Christmas Eve).
+            return svc + timedelta(days=1) if svc.weekday() == 5 else svc
     return datetime(sunday.year, sunday.month, sunday.day)
 
 
