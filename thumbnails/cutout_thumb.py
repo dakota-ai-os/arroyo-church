@@ -271,6 +271,9 @@ def main():
                     "offset drop shadow; soft = blurred shadow; both = soft + a tight hard rim at --rim-alpha")
     ap.add_argument("--shadow-off", default="6,7", help="hard shadow / rim offset dx,dy in px")
     ap.add_argument("--rim-alpha", type=float, default=0.85, help="opacity of the hard rim in --shadow both")
+    ap.add_argument("--soft-alpha", type=int, default=215, help="0..255 darkness of the soft shadow (~150 keeps a "
+                    "warm wall warm)")
+    ap.add_argument("--accent", default="227,189,106", help="eyebrow rule + text colour (match a new title colour)")
     ap.add_argument("--stroke", type=int, default=0, help="outline width in px around the hook letters")
     ap.add_argument("--stroke-color", default="0,0,0")
     ap.add_argument("--box-line", type=int, default=0, help="1-based line to set on a solid bar (0 = none)")
@@ -349,6 +352,10 @@ def main():
             sz = int(round(size * a.l1_scale)) if (i == 0 and n > 1 and a.l1_scale != 1) else size
             out.append(font_at(a.font if i < n - 1 else last_face, sz))
         return out
+    hs = a.x_scale
+    optical = a.font != "impact"     # line each line's INK up with the eyebrow rule + logo at x0
+    def lx(b):
+        return x0 - b[0] * hs if optical else x0
     def segs(text, font):
         """(x offset, piece) runs to draw: the whole line, unless --track / --word-space re-space it.
         Pieces sit at the advance of the text before them, so the face's kerning survives."""
@@ -367,8 +374,22 @@ def main():
                 out.append((d.textlength(text[:k], font=font) + nsp * extra, w))
                 k += len(w) + 1; nsp += 1
         return out
+    def put(draw, xy, text, font, fill, **kw):
+        x, y = xy
+        for dx, piece in segs(text, font):
+            draw.text((x + dx, y), piece, font=font, fill=fill, **kw)
+    def ink_lr(text, font):
+        """real left/right ink edges (textbbox reports the advance box: 0 on the left for Futura, ~11px shy)"""
+        m0 = font.size
+        m = Image.new("L", (int(d.textlength(text, font=font) + abs(a.track) * len(text) + 3 * m0), int(m0 * 1.7)), 0)
+        put(ImageDraw.Draw(m), (m0, 0), text, font, 255, stroke_width=a.stroke)
+        bb = m.getbbox()
+        return bb[0] - m0, bb[2] - m0
     def bbox(text, font):
         b = d.textbbox((0, 0), text, font=font, stroke_width=a.stroke)
+        if optical:
+            l, r = ink_lr(text, font)
+            return (l, b[1], r, b[3])
         sg = segs(text, font)
         if len(sg) == 1 and sg[0][0] == 0:
             return b
@@ -384,10 +405,6 @@ def main():
     else:
         lead = a.lead
     pad = a.box_pad if a.box_line else 0
-    hs = a.x_scale
-    optical = a.font != "impact"     # line each line's INK up with the eyebrow rule + logo at x0
-    def lx(b):
-        return x0 - b[0] * hs if optical else x0
     sy0 = int(a.shadow_off.split(",")[1]) if a.shadow != "none" else 0
     def wpad(i):
         return pad if a.box_line == i + 1 else 0
@@ -443,10 +460,6 @@ def main():
     fills = [colour(c) for c in a.colors.split(";")]
     fills += [fills[-1]] * (n - len(fills))
     stroke_fill = colour(a.stroke_color)
-    def put(draw, xy, text, font, fill, **kw):
-        x, y = xy
-        for dx, piece in segs(text, font):
-            draw.text((x + dx, y), piece, font=font, fill=fill, **kw)
     sx, sy = (int(v) for v in a.shadow_off.split(","))
     # draw at the font's natural width, on a layer 1/hs wider, then squeeze it back (hs == 1: straight onto the plate)
     LW = W if hs == 1 else int(np.ceil(W / hs))
@@ -458,9 +471,9 @@ def main():
         for i, (text, yy) in enumerate(zip(lines, ys)):
             if a.box_line == i + 1:
                 b = bbox(text, fonts[i])
-                sd2.rectangle([X[i] - pad, yy + b[1] - pad + 8, X[i] + b[2] + pad, yy + b[3] + pad + 8], fill=200)
+                sd2.rectangle([X[i] - pad, yy + b[1] - pad + 8, X[i] + b[2] + pad, yy + b[3] + pad + 8], fill=min(200, a.soft_alpha))
             else:
-                put(sd2, (X[i], yy + 8), text, fonts[i], 215, stroke_width=a.stroke + 4)
+                put(sd2, (X[i], yy + 8), text, fonts[i], a.soft_alpha, stroke_width=a.stroke + 4)
         sm = sm.filter(ImageFilter.GaussianBlur(14))
         if a.shadow == "both":     # + a tight hard rim so the letter edge holds on busy bokeh at phone size
             rim = Image.new("L", (LW, H), 0); rd = ImageDraw.Draw(rim)
@@ -472,7 +485,7 @@ def main():
                     put(rd, (X[i] + sx, yy + sy), text, fonts[i], 255, stroke_width=a.stroke)
             sm = Image.fromarray(np.maximum(np.asarray(sm), (np.asarray(rim) * a.rim_alpha).astype(np.uint8)))
         if hs != 1:
-            sm = sm.resize((W, H), Image.LANCZOS)
+            sm = sm.resize((W, H), Image.BOX)
         plate = Image.composite(Image.new("RGB", (W, H), (0, 0, 0)), plate, sm)
         d = ImageDraw.Draw(plate)
     if hs == 1:
@@ -509,13 +522,14 @@ def main():
         else:
             put(dt, (xi, yy), text, fonts[i], fill)
     if hs != 1:
-        plate = plate.convert("RGBA"); plate.alpha_composite(tgt.resize((W, H), Image.LANCZOS))
+        plate = plate.convert("RGBA"); plate.alpha_composite(tgt.resize((W, H), Image.BOX))   # BOX: no ringing on stems
         plate = plate.convert("RGB"); d = ImageDraw.Draw(plate)
 
     if a.eyebrow:
         ef = ImageFont.truetype(AVENIR, 22, index=2)                   # Avenir Next Demi Bold
-        d.line([(x0, 64), (x0 + 42, 64)], fill=GOLD, width=3)
-        spaced(d, (x0 + 56, 50), a.eyebrow.upper(), ef, GOLD, 3)
+        acc = colour(a.accent)
+        d.line([(x0, 64), (x0 + 42, 64)], fill=acc, width=3)
+        spaced(d, (x0 + 56, 50), a.eyebrow.upper(), ef, acc, 3)
 
     plate.paste(logo, (x0, logo_top), logo)
 
