@@ -17,6 +17,13 @@ Biggest title (Dakota, 2026-11-27: "as big as you can make it"): a long hook goe
 pastor slides right to free width, and the short last line grows into the space above the logo:
     --l1 "WHAT'S" --l2 "INFLUENCING" --l3 "YOU?" --lead 0.88 --ink-top 104 --overlap 24 \
     --grow-last 1.2 --face-x 1120      (110pt on 2 lines -> 180pt lines + a 216pt last line)
+
+Type options (2026-12-20, Dakota: "switch up the font ... or at least the font colors"); every default
+reproduces the Impact white/gold look pixel for pixel:
+    --font futura|avenir|helvetica|din|georgia|bodoni|...|path[:index]   --font-last (last line only)
+    --colors '#ffffff;#ffd23f'   per line, last repeats; 'top>bottom' = gradient ('#ffe6a0>#e39a2d')
+    --shadow hard|soft|none   --stroke N --stroke-color   --box-line 2 --box-color (text on a bar)
+    --l1-scale 0.5 (small lead-in line over a huge last line)   --track N (letter spacing)
 """
 import argparse, os
 import numpy as np
@@ -27,6 +34,39 @@ W, H = 1280, 720
 IMPACT = "/System/Library/Fonts/Supplemental/Impact.ttf"
 AVENIR = "/System/Library/Fonts/Avenir Next.ttc"
 WHITE, GOLD = (255, 255, 255), (227, 189, 106)
+SUP = "/System/Library/Fonts/Supplemental/"
+FONTS = {   # --font / --font-last names -> (file, face index); any other value is a path[:index]
+    "impact": (IMPACT, 0),                                             # the house face 9/13-12/20
+    "futura": (SUP + "Futura.ttc", 4),                                 # Futura Condensed ExtraBold
+    "avenir": ("/System/Library/Fonts/Avenir Next Condensed.ttc", 8),  # Avenir Next Condensed Heavy
+    "helvetica": ("/System/Library/Fonts/HelveticaNeue.ttc", 9),       # Helvetica Neue Condensed Black
+    "din": (SUP + "DIN Condensed Bold.ttf", 0),
+    "arialblack": (SUP + "Arial Black.ttf", 0),
+    "gill": (SUP + "GillSans.ttc", 6),                                 # Gill Sans UltraBold
+    "georgia": (SUP + "Georgia Bold.ttf", 0),
+    "georgia-italic": (SUP + "Georgia Bold Italic.ttf", 0),
+    "bodoni": (SUP + "Bodoni 72.ttc", 2),                              # Bodoni 72 Bold
+    "copperplate": (SUP + "Copperplate.ttc", 2),
+}
+
+
+def font_at(spec, size):
+    if spec in FONTS:
+        path, idx = FONTS[spec]
+    else:
+        path, _, idx = spec.partition(":") if not os.path.exists(spec) else (spec, "", "0")
+        idx = int(idx or 0)
+    return ImageFont.truetype(path, size, index=idx)
+
+
+def colour(spec):
+    """'#ffd43b' or '255,212,59' -> (r,g,b); 'top>bottom' -> ((r,g,b),(r,g,b)), a vertical gradient fill."""
+    if ">" in spec:
+        return tuple(colour(c) for c in spec.split(">", 1))
+    spec = spec.strip()
+    if spec.startswith("#"):
+        return tuple(int(spec[i:i + 2], 16) for i in (1, 3, 5))
+    return tuple(int(v) for v in spec.split(","))
 
 
 def cutout(src, model="isnet-general-use"):
@@ -180,8 +220,9 @@ def main():
     ap.add_argument("--src", required=True)
     ap.add_argument("--l1", required=True); ap.add_argument("--l2", required=True)
     ap.add_argument("--l3", default="", help="optional third line (gold); a long hook fits much bigger on 3 lines")
-    ap.add_argument("--lead", type=float, default=0.94, help="line pitch as a fraction of the font size "
-                    "(Impact caps are 0.82 of it, so 0.88 leaves a tight 6%% gap)")
+    ap.add_argument("--lead", type=float, default=None, help="line pitch as a fraction of the font size "
+                    "(default 0.94 for Impact, whose caps are 0.82 of it; other faces get the same gap over "
+                    "their own cap height)")
     ap.add_argument("--text-top", type=int, default=108, help="baseline-box top of line 1")
     ap.add_argument("--ink-top", type=int, default=None, help="put the TOP OF THE LETTERS of line 1 here "
                     "instead (overrides --text-top; ~98 clears the eyebrow)")
@@ -220,6 +261,26 @@ def main():
                     "(0.2 = old; ~0.12 also corrects pink-mauve jaw/stubble shadows)")
     ap.add_argument("--plate-amber", type=float, default=0.0, help="0..1 turn a rose/salmon backdrop toward candle-gold")
     ap.add_argument("--plate-green", type=float, default=0.0, help="0..1 richer emerald in the backdrop's greens")
+    ap.add_argument("--font", default="impact", help="hook face: " + ", ".join(FONTS) + ", or a font path[:index]")
+    ap.add_argument("--font-last", default="", help="a different face for the last line (default: --font)")
+    ap.add_argument("--l1-scale", type=float, default=1.0, help="line 1 at this fraction of the hook size "
+                    "(e.g. 0.6 for a small lead-in line over a huge last line)")
+    ap.add_argument("--colors", default="255,255,255;227,189,106", help="per-line fill, ';'-separated, the last "
+                    "repeats: '#fff;#ffd43b'; 'a>b' is a top-to-bottom gradient (default white / gold)")
+    ap.add_argument("--shadow", default="hard", choices=["hard", "soft", "both", "none"], help="hard = the 9/20 "
+                    "offset drop shadow; soft = blurred shadow; both = soft + a tight hard rim at --rim-alpha")
+    ap.add_argument("--shadow-off", default="6,7", help="hard shadow / rim offset dx,dy in px")
+    ap.add_argument("--rim-alpha", type=float, default=0.85, help="opacity of the hard rim in --shadow both")
+    ap.add_argument("--stroke", type=int, default=0, help="outline width in px around the hook letters")
+    ap.add_argument("--stroke-color", default="0,0,0")
+    ap.add_argument("--box-line", type=int, default=0, help="1-based line to set on a solid bar (0 = none)")
+    ap.add_argument("--box-color", default="227,189,106")
+    ap.add_argument("--box-pad", type=int, default=18)
+    ap.add_argument("--track", type=int, default=0, help="extra px between letters of the hook (+/-)")
+    ap.add_argument("--x-scale", type=float, default=1.0, help="squeeze the hook letters horizontally (0.9 = "
+                    "10%% narrower, so they fit ~11%% taller in the same width; Futura is wider than Impact)")
+    ap.add_argument("--word-space", type=float, default=1.0, help="scale the space between words (Futura's is "
+                    "wide: 'FIRM  AND'; ~0.55 closes it)")
     ap.add_argument("--model", default="isnet-general-use",
                     help="rembg model; birefnet-general keeps a dark sweater against the dark wall that isnet "
                          "drops (2026-10-25: isnet lost half of Josh)")
@@ -280,42 +341,176 @@ def main():
     logo_top = H - logo.height - 26
 
     lines = [t for t in (a.l1, a.l2, a.l3) if t]
+    n = len(lines)
+    last_face = a.font_last or a.font
+    def faces(size):
+        out = []
+        for i in range(n):
+            sz = int(round(size * a.l1_scale)) if (i == 0 and n > 1 and a.l1_scale != 1) else size
+            out.append(font_at(a.font if i < n - 1 else last_face, sz))
+        return out
+    def segs(text, font):
+        """(x offset, piece) runs to draw: the whole line, unless --track / --word-space re-space it.
+        Pieces sit at the advance of the text before them, so the face's kerning survives."""
+        if not a.track and a.word_space == 1:
+            return [(0, text)]
+        extra = d.textlength(" ", font=font) * (a.word_space - 1)
+        out, nsp = [], 0
+        if a.track:                                  # letter by letter
+            for k, ch in enumerate(text):
+                if ch == " ":
+                    nsp += 1; continue
+                out.append((d.textlength(text[:k], font=font) + k * a.track + nsp * extra, ch))
+        else:                                        # word by word
+            k = 0
+            for w in text.split(" "):
+                out.append((d.textlength(text[:k], font=font) + nsp * extra, w))
+                k += len(w) + 1; nsp += 1
+        return out
+    def bbox(text, font):
+        b = d.textbbox((0, 0), text, font=font, stroke_width=a.stroke)
+        sg = segs(text, font)
+        if len(sg) == 1 and sg[0][0] == 0:
+            return b
+        lx, lt = sg[-1]
+        return (b[0], b[1], int(round(lx + d.textbbox((0, 0), lt, font=font, stroke_width=a.stroke)[2])), b[3])
+    impact = a.font == "impact"
+    if a.lead is None:
+        if impact:
+            lead = 0.94
+        else:
+            capr = lambda spec: (lambda b: (b[3] - b[1]) / 400)(d.textbbox((0, 0), "H", font=font_at(spec, 400)))
+            lead = 0.94 * capr(a.font) / capr("impact")
+    else:
+        lead = a.lead
+    pad = a.box_pad if a.box_line else 0
+    hs = a.x_scale
+    optical = a.font != "impact"     # line each line's INK up with the eyebrow rule + logo at x0
+    def lx(b):
+        return x0 - b[0] * hs if optical else x0
+    sy0 = int(a.shadow_off.split(",")[1]) if a.shadow != "none" else 0
+    def wpad(i):
+        return pad if a.box_line == i + 1 else 0
+    def pitches(fs):
+        pt = [int(f.size * lead) + wpad(i) + wpad(i + 1) for i, f in enumerate(fs)]
+        if a.l1_scale != 1 and n > 1:   # a small lead-in line: keep ITS own gap between the two ink boxes
+            b0, b1 = bbox(lines[0], fs[0]), bbox(lines[1], fs[1])
+            gap = int(fs[0].size * lead) - (b0[3] - b0[1])
+            pt[0] = b0[3] + gap - b1[1] + wpad(0) + wpad(1)
+        return pt
     size = a.max_size
     while size > 90:
-        f = ImageFont.truetype(IMPACT, size)
-        boxes = [d.textbbox((0, 0), t, font=f) for t in lines]
-        lh = int(size * a.lead)
-        top = a.text_top if a.ink_top is None else a.ink_top - boxes[0][1]
-        ys = [top + i * lh for i in range(len(lines))]
+        fs = faces(size)
+        boxes = [bbox(t, f) for t, f in zip(lines, fs)]
+        if a.ink_top is not None:
+            top = a.ink_top - boxes[0][1]
+        elif impact:
+            top = a.text_top
+        else:   # same letter-top as Impact at this size would get
+            top = a.text_top + d.textbbox((0, 0), lines[0], font=font_at("impact", fs[0].size))[1] - boxes[0][1]
+        top += wpad(0)
+        pt = pitches(fs)
+        ys = [top + sum(pt[:i]) for i in range(n)]
+        lh = pt[0]
         # the last line's shadow keeps --logo-gap px above the logo (12/06: a 3-line hook that filled
         # the height left ME? 20 px over the logo, the crowding the 11/27 panel rejected)
-        fits = (all(x0 + b[2] <= left_edge(y, y + lh) + a.overlap for b, y in zip(boxes, ys))
+        fits = (all(lx(b) + (b[2] + wpad(i)) * hs <= left_edge(y, y + pt[i]) + a.overlap
+                    for i, (b, y) in enumerate(zip(boxes, ys)))
                 and ys[-1] + boxes[-1][3] < H - 96
-                and ys[-1] + boxes[-1][3] + 7 <= logo_top - a.logo_gap)
+                and ys[-1] + boxes[-1][3] + max(sy0, 0) + wpad(n - 1) <= logo_top - a.logo_gap)
         if fits: break
         size -= 2
-    print(f"Impact {size}pt  cap {boxes[0][3] - boxes[0][1]}px  widths " + " ".join(str(b[2]) for b in boxes))
+    print(f"{a.font} {size}pt  cap {boxes[0][3] - boxes[0][1]}px  widths " + " ".join(str(b[2]) for b in boxes))
 
     # a short last line (e.g. "YOU?") can grow into the space above the logo; the panel of 11/27 found
     # 1.5x read as a mismatch and ~1.15-1.2x as intentional, hence the --grow-last cap
-    fonts = [f] * len(lines)
-    if a.grow_last > 1 and len(lines) > 1:
+    fonts = list(fs)
+    if a.grow_last > 1 and n > 1:
         ink_top = ys[-1] + boxes[-1][1]
         s2 = size
         while s2 + 2 <= size * a.grow_last:
-            g = ImageFont.truetype(IMPACT, s2 + 2)
-            b = d.textbbox((0, 0), lines[-1], font=g)
+            g = font_at(last_face, s2 + 2)
+            b = bbox(lines[-1], g)
             y = ink_top - b[1]
-            if (y + b[3] + 7 > logo_top - a.logo_gap or
-                    x0 + b[2] > left_edge(y + b[1], y + b[3]) + a.overlap):
+            if (y + b[3] + max(sy0, 0) + wpad(n - 1) > logo_top - a.logo_gap or
+                    lx(b) + (b[2] + wpad(n - 1)) * hs > left_edge(y + b[1], y + b[3]) + a.overlap):
                 break
             s2 += 2
-        fonts[-1] = ImageFont.truetype(IMPACT, s2)
-        ys[-1] = ink_top - d.textbbox((0, 0), lines[-1], font=fonts[-1])[1]
+        fonts[-1] = font_at(last_face, s2)
+        ys[-1] = ink_top - bbox(lines[-1], fonts[-1])[1]
         print(f"last line grown to {s2}pt ({s2 / size:.2f}x)")
+
+    fills = [colour(c) for c in a.colors.split(";")]
+    fills += [fills[-1]] * (n - len(fills))
+    stroke_fill = colour(a.stroke_color)
+    def put(draw, xy, text, font, fill, **kw):
+        x, y = xy
+        for dx, piece in segs(text, font):
+            draw.text((x + dx, y), piece, font=font, fill=fill, **kw)
+    sx, sy = (int(v) for v in a.shadow_off.split(","))
+    # draw at the font's natural width, on a layer 1/hs wider, then squeeze it back (hs == 1: straight onto the plate)
+    LW = W if hs == 1 else int(np.ceil(W / hs))
+    X = [lx(bbox(t, f)) for t, f in zip(lines, fonts)]
+    if hs != 1:
+        X = [x / hs for x in X]
+    if a.shadow in ("soft", "both"):
+        sm = Image.new("L", (LW, H), 0); sd2 = ImageDraw.Draw(sm)
+        for i, (text, yy) in enumerate(zip(lines, ys)):
+            if a.box_line == i + 1:
+                b = bbox(text, fonts[i])
+                sd2.rectangle([X[i] - pad, yy + b[1] - pad + 8, X[i] + b[2] + pad, yy + b[3] + pad + 8], fill=200)
+            else:
+                put(sd2, (X[i], yy + 8), text, fonts[i], 215, stroke_width=a.stroke + 4)
+        sm = sm.filter(ImageFilter.GaussianBlur(14))
+        if a.shadow == "both":     # + a tight hard rim so the letter edge holds on busy bokeh at phone size
+            rim = Image.new("L", (LW, H), 0); rd = ImageDraw.Draw(rim)
+            for i, (text, yy) in enumerate(zip(lines, ys)):
+                if a.box_line == i + 1:
+                    b = bbox(text, fonts[i])
+                    rd.rectangle([X[i] - pad + sx, yy + b[1] - pad + sy, X[i] + b[2] + pad + sx, yy + b[3] + pad + sy], fill=255)
+                else:
+                    put(rd, (X[i] + sx, yy + sy), text, fonts[i], 255, stroke_width=a.stroke)
+            sm = Image.fromarray(np.maximum(np.asarray(sm), (np.asarray(rim) * a.rim_alpha).astype(np.uint8)))
+        if hs != 1:
+            sm = sm.resize((W, H), Image.LANCZOS)
+        plate = Image.composite(Image.new("RGB", (W, H), (0, 0, 0)), plate, sm)
+        d = ImageDraw.Draw(plate)
+    if hs == 1:
+        tgt, dt = plate, d
+    else:
+        tgt = Image.new("RGBA", (LW, H), (0, 0, 0, 0)); dt = ImageDraw.Draw(tgt)
     for i, (text, yy) in enumerate(zip(lines, ys)):
-        d.text((x0 + 6, yy + 7), text, font=fonts[i], fill=(0, 0, 0))     # hard drop shadow, as on 9/20
-        d.text((x0, yy), text, font=fonts[i], fill=WHITE if i == 0 else GOLD)
+        b = bbox(text, fonts[i]); xi = X[i]
+        if a.box_line == i + 1:
+            r = [xi - pad, yy + b[1] - pad, xi + b[2] + pad, yy + b[3] + pad]
+            if a.shadow == "hard":
+                dt.rectangle([r[0] + sx, r[1] + sy, r[2] + sx, r[3] + sy], fill=(0, 0, 0))
+            dt.rectangle(r, fill=colour(a.box_color))
+        elif a.shadow == "hard":
+            if a.stroke:
+                put(dt, (xi + sx, yy + sy), text, fonts[i], (0, 0, 0), stroke_width=a.stroke, stroke_fill=(0, 0, 0))
+            else:
+                put(dt, (xi + sx, yy + sy), text, fonts[i], (0, 0, 0))     # hard drop shadow, as on 9/20
+        fill = fills[i]
+        if isinstance(fill[0], tuple):     # vertical gradient through the letter shapes
+            if a.stroke:
+                put(dt, (xi, yy), text, fonts[i], stroke_fill, stroke_width=a.stroke, stroke_fill=stroke_fill)
+            m = Image.new("L", (LW, H), 0); put(ImageDraw.Draw(m), (xi, yy), text, fonts[i], 255)
+            t0, t1 = yy + b[1], yy + b[3]
+            ramp = np.clip((np.arange(H) - t0) / max(1, t1 - t0), 0, 1)[:, None, None]
+            grad = np.repeat((np.array(fill[0]) * (1 - ramp) + np.array(fill[1]) * ramp).astype(np.uint8), LW, axis=1)
+            gi = Image.fromarray(grad)
+            tgt.paste(gi if tgt.mode == "RGB" else gi.convert("RGBA"), (0, 0), m)
+            dt = ImageDraw.Draw(tgt)
+            if hs == 1:
+                plate, d = tgt, dt
+        elif a.stroke:
+            put(dt, (xi, yy), text, fonts[i], fill, stroke_width=a.stroke, stroke_fill=stroke_fill)
+        else:
+            put(dt, (xi, yy), text, fonts[i], fill)
+    if hs != 1:
+        plate = plate.convert("RGBA"); plate.alpha_composite(tgt.resize((W, H), Image.LANCZOS))
+        plate = plate.convert("RGB"); d = ImageDraw.Draw(plate)
 
     if a.eyebrow:
         ef = ImageFont.truetype(AVENIR, 22, index=2)                   # Avenir Next Demi Bold
