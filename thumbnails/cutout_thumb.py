@@ -25,7 +25,7 @@ reproduces the Impact white/gold look pixel for pixel:
     --shadow hard|soft|none   --stroke N --stroke-color   --box-line 2 --box-color (text on a bar)
     --l1-scale 0.5 (small lead-in line over a huge last line)   --track N (letter spacing)
 """
-import argparse, os
+import argparse, math, os
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageEnhance
 
@@ -50,6 +50,12 @@ FONTS = {   # --font / --font-last names -> (file, face index); any other value 
     "rounded": (SUP + "Arial Rounded Bold.ttf", 0),                    # Arial Rounded MT Bold
     "rockwell": (SUP + "Rockwell.ttc", 2),                             # Rockwell Bold (slab serif)
     "hoefler": (SUP + "Hoefler Text.ttc", 1),                          # Hoefler Text Black
+    # Fraunces = the site's heading family (Google Fonts, SIL OFL; thumbnails/fonts/). One variable file: the 3rd
+    # item sets its axes. The site uses it light (300-520); a thumbnail needs Black. Optical size 80, not the 144
+    # display cut: at 144 the thin strokes are ~2px under a 6px shadow and vanish at phone size (12/21 review).
+    # SOFT 0 = the site's crisp wedge serifs. (WONK does nothing here: it works through font substitution rules,
+    # which Pillow only applies with raqm, and Fraunces/Rockwell kerning is GPOS-only for the same reason.)
+    "fraunces": (os.path.join(HERE, "fonts", "Fraunces-VF.ttf"), 0, dict(opsz=80, wght=900, SOFT=0)),
 }
 # (Apple's SF fonts are NOT here: their licence only covers mock-ups of Apple-platform software.)
 # Arroyo's brand colours (arroyochurch.com): river teal #2E8FA3, light aqua #5FC2D4, deep teal #1F6B7C,
@@ -72,17 +78,31 @@ STYLES = {
     "black-bar":  lambda p: dict(font="arialblack", box_line=-1, box_bleed=True, box_flat=True,
                                  colors=f"#ffffff;{p['bar_text']}", box_color=p["bar"], **WIDE),
     "rockwell":   lambda p: dict(font="rockwell", colors=f"#ffffff;{p['text']}", **WIDE),
+    # the site's heading face (added 12/21). Not squeezed (a high-contrast serif's hairlines go wrong) and full
+    # word spacing (at 0.7 "FIRM AND" ran together), but kept ~20px off the pastor like the other wide faces.
+    "fraunces":   lambda p: dict(font="fraunces", colors=f"#ffffff;{p['text']}", overlap=-20),
     "impact":     lambda p: dict(font="impact", colors=f"#ffffff;{p['text']}"),
 }
 
 
+AXIS = {"Optical Size": "opsz", "Weight": "wght", "Softness": "SOFT", "Wonky": "WONK"}
+AXES = {}   # --axes overrides for a variable face, e.g. {"SOFT": 100}
+
+
 def font_at(spec, size):
+    axes = None
     if spec in FONTS:
-        path, idx = FONTS[spec]
+        path, idx, *axes = FONTS[spec]
     else:
         path, _, idx = spec.partition(":") if not os.path.exists(spec) else (spec, "", "0")
         idx = int(idx or 0)
-    return ImageFont.truetype(path, size, index=idx)
+    f = ImageFont.truetype(path, size, index=idx)
+    if axes:   # variable font: set every axis, in the file's own order (unknown axes keep their default)
+        want = {**axes[0], **AXES}
+        f.set_variation_by_axes([want.get(AXIS.get(ax["name"].decode() if isinstance(ax["name"], bytes)
+                                                    else ax["name"], ""), ax["default"])
+                                 for ax in f.get_variation_axes()])
+    return f
 
 
 def colour(spec):
@@ -288,6 +308,8 @@ def main():
     ap.add_argument("--plate-amber", type=float, default=0.0, help="0..1 turn a rose/salmon backdrop toward candle-gold")
     ap.add_argument("--plate-green", type=float, default=0.0, help="0..1 richer emerald in the backdrop's greens")
     ap.add_argument("--font", default="impact", help="hook face: " + ", ".join(FONTS) + ", or a font path[:index]")
+    ap.add_argument("--axes", default="", help="variable-font axes for --font, e.g. 'opsz=72,SOFT=100' (fraunces: "
+                    "opsz 9-144, wght 100-900, SOFT 0-100); for tests, the style's own settings live in FONTS")
     ap.add_argument("--font-last", default="", help="a different face for the last line (default: --font)")
     ap.add_argument("--l1-scale", type=float, default=1.0, help="line 1 at this fraction of the hook size "
                     "(e.g. 0.6 for a small lead-in line over a huge last line)")
@@ -328,6 +350,18 @@ def main():
         preset = STYLES[pre.style or "impact"](pal)
         ap.set_defaults(accent=pal["accent"], shadow_color=pal["shadow"], **preset)
     a = ap.parse_args()
+    for kv in filter(None, (x.strip() for x in a.axes.split(","))):
+        k, _, v = (t.strip() for t in kv.partition("="))
+        if k not in AXIS.values():
+            ap.error(f"--axes: unknown axis {k!r} (use {', '.join(AXIS.values())})")
+        try:
+            AXES[k] = float(v)
+        except ValueError:
+            AXES[k] = float("nan")
+        if not math.isfinite(AXES[k]):
+            ap.error(f"--axes: {kv!r} needs a number, e.g. {k}=<number>")
+    if AXES and not any(len(FONTS.get(f, ())) > 2 for f in (a.font, a.font_last)):
+        print(f"note: --axes only applies to a named variable face (fraunces); ignored for {a.font}")
     nl = len([t for t in (a.l1, a.l2, a.l3) if t])
     if a.box_line < 0:
         a.box_line = nl                                   # -1 = the last line
@@ -415,7 +449,7 @@ def main():
         return x0 - b[0] * hs if optical else x0
     def segs(text, font):
         """(x offset, piece) runs to draw: the whole line, unless --track / --word-space re-space it.
-        Pieces sit at the advance of the text before them, so the face's kerning survives."""
+        Pieces sit at the advance of the text before them, so whatever kerning Pillow applies survives."""
         if not a.track and a.word_space == 1:
             return [(0, text)]
         extra = d.textlength(" ", font=font) * (a.word_space - 1)

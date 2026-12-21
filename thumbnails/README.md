@@ -25,16 +25,24 @@ python3 next_style.py --skip teal   # and re-render with the palette it gives
 python3 next_style.py --record 2026-12-27 --style impact-bar --palette teal --side left --video <id>
 ```
 
-- **Styles** (the three Dakota picked): `impact-bar` (Impact, last line on a solid colour bar that runs
-  off the outer edge), `black-bar` (Arial Black, same bar), `rockwell` (Rockwell slab, white / coloured
-  line). `impact` (the old plain two-colour look) still works but is not in the rotation.
-- **Palettes**: `teal` (the website's river teal), `gold`, `brick`, `navy` (bars only). Defined in
-  `cutout_thumb.py` `PALETTES`; the site palette is noted beside it.
+- **Styles**: `impact-bar` (Impact, last line on a solid colour bar that runs off the outer edge),
+  `fraunces` (Fraunces Black, the website's own heading family, white / coloured line; added 12/21),
+  `black-bar` (Arial Black, same bar as impact-bar), `rockwell` (Rockwell slab, white / coloured line).
+  `impact` (the old plain two-colour look) still works but is not in the rotation.
+- **Palettes**: `teal` (the website's river teal), `gold`, `brick`, `navy`. Navy is for the bar styles
+  only (its pale text line is too close to white on its own), and Fraunces uses only gold and teal (brick
+  matched the wood wall and failed contrast on the curtain). Defined in `cutout_thumb.py` `PALETTES`.
+- **Fonts**: everything is a macOS system font except Fraunces, which lives in `fonts/` (free, SIL Open
+  Font License, from Google Fonts; the licence is `fonts/Fraunces-OFL.txt` and must stay beside it). It
+  is a variable font: `FONTS["fraunces"]` sets its axes (Black, optical size 80: the 144 display cut's
+  thin strokes vanished under the shadow at phone size). `--axes 'SOFT=100'` overrides one for a test.
 - **Side**: `--side left` puts the pastor on the left (never mirrored), the title flush right, the
   eyebrow and logo on the right. On those weeks pick a frame where he faces camera right (into the
   title). `--face-x` is measured from the title's side, so the usual numbers still work.
-- The picker flips the side every week, cycles the styles, and gives each style the colour it has gone
-  longest without (never last week's), so no two Sundays look alike. History: `style-history.json`.
+- The picker follows an 8-week cycle of style + side (`SEQ` in `next_style.py`): the side flips every
+  week, and every style comes up on both sides. Each week's colour is never last week's, avoids the week
+  before's when it can, and goes to the colour that style has gone longest without. History:
+  `style-history.json`.
 - With none of the new flags, `cutout_thumb.py` renders the old Impact white/gold pixel for pixel.
 
 ## The weekly automation (older Canva flow)
