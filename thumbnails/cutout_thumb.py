@@ -47,7 +47,13 @@ FONTS = {   # --font / --font-last names -> (file, face index); any other value 
     "georgia-italic": (SUP + "Georgia Bold Italic.ttf", 0),
     "bodoni": (SUP + "Bodoni 72.ttc", 2),                              # Bodoni 72 Bold
     "copperplate": (SUP + "Copperplate.ttc", 2),
+    "rounded": (SUP + "Arial Rounded Bold.ttf", 0),                    # Arial Rounded MT Bold
+    "rockwell": (SUP + "Rockwell.ttc", 2),                             # Rockwell Bold (slab serif)
+    "hoefler": (SUP + "Hoefler Text.ttc", 1),                          # Hoefler Text Black
 }
+# (Apple's SF fonts are NOT here: their licence only covers mock-ups of Apple-platform software.)
+# Arroyo's brand colours (arroyochurch.com): river teal #2E8FA3, light aqua #5FC2D4, deep teal #1F6B7C,
+# navy #0D2530, gold #E3BD6A, cream #FCF4E4.
 
 
 def font_at(spec, size):
@@ -279,6 +285,9 @@ def main():
     ap.add_argument("--box-line", type=int, default=0, help="1-based line to set on a solid bar (0 = none)")
     ap.add_argument("--box-color", default="227,189,106")
     ap.add_argument("--box-pad", type=int, default=18)
+    ap.add_argument("--box-bleed", action="store_true", help="run the bar off the left edge (a deliberate tab)")
+    ap.add_argument("--box-flat", action="store_true", help="no drop shadow under the bar")
+    ap.add_argument("--shadow-color", default="0,0,0", help="hard shadow colour (navy #0d2530 ties to the site)")
     ap.add_argument("--track", type=int, default=0, help="extra px between letters of the hook (+/-)")
     ap.add_argument("--x-scale", type=float, default=1.0, help="squeeze the hook letters horizontally (0.9 = "
                     "10%% narrower, so they fit ~11%% taller in the same width; Futura is wider than Impact)")
@@ -461,6 +470,7 @@ def main():
     fills += [fills[-1]] * (n - len(fills))
     stroke_fill = colour(a.stroke_color)
     sx, sy = (int(v) for v in a.shadow_off.split(","))
+    shadow_fill = colour(a.shadow_color)
     # draw at the font's natural width, on a layer 1/hs wider, then squeeze it back (hs == 1: straight onto the plate)
     LW = W if hs == 1 else int(np.ceil(W / hs))
     X = [lx(bbox(t, f)) for t, f in zip(lines, fonts)]
@@ -495,15 +505,15 @@ def main():
     for i, (text, yy) in enumerate(zip(lines, ys)):
         b = bbox(text, fonts[i]); xi = X[i]
         if a.box_line == i + 1:
-            r = [xi - pad, yy + b[1] - pad, xi + b[2] + pad, yy + b[3] + pad]
-            if a.shadow == "hard":
-                dt.rectangle([r[0] + sx, r[1] + sy, r[2] + sx, r[3] + sy], fill=(0, 0, 0))
+            r = [0 if a.box_bleed else xi - pad, yy + b[1] - pad, xi + b[2] + pad, yy + b[3] + pad]
+            if a.shadow == "hard" and not a.box_flat:
+                dt.rectangle([r[0] + sx, r[1] + sy, r[2] + sx, r[3] + sy], fill=shadow_fill)
             dt.rectangle(r, fill=colour(a.box_color))
         elif a.shadow == "hard":
             if a.stroke:
-                put(dt, (xi + sx, yy + sy), text, fonts[i], (0, 0, 0), stroke_width=a.stroke, stroke_fill=(0, 0, 0))
+                put(dt, (xi + sx, yy + sy), text, fonts[i], shadow_fill, stroke_width=a.stroke, stroke_fill=shadow_fill)
             else:
-                put(dt, (xi + sx, yy + sy), text, fonts[i], (0, 0, 0))     # hard drop shadow, as on 9/20
+                put(dt, (xi + sx, yy + sy), text, fonts[i], shadow_fill)     # hard drop shadow, as on 9/20
         fill = fills[i]
         if isinstance(fill[0], tuple):     # vertical gradient through the letter shapes
             if a.stroke:
