@@ -56,6 +56,26 @@ FONTS = {   # --font / --font-last names -> (file, face index); any other value 
 # navy #0D2530, gold #E3BD6A, cream #FCF4E4.
 
 
+# Weekly rotation (Dakota, 2026-12-20: "mix and match every Sunday and change the colors as well ... change the
+# side every Sunday that Josh sits on"). A style is the type treatment, a palette its colours; next_style.py picks.
+PALETTES = {   # bar = solid bar colour, bar_text = words on the bar, text = coloured hook line, accent = eyebrow
+    "teal":  dict(bar="#2e8fa3", bar_text="#ffffff", text="#5fc2d4", accent="#5fc2d4", shadow="#0d2530"),
+    "gold":  dict(bar="#e3bd6a", bar_text="#0d2530", text="#e3bd6a", accent="#e3bd6a", shadow="#000000"),
+    "brick": dict(bar="#b3402e", bar_text="#ffffff", text="#f0806a", accent="#f0806a", shadow="#140806"),
+    "navy":  dict(bar="#0d2530", bar_text="#ffffff", text="#bfe7ee", accent="#7fd0e0", shadow="#000000"),
+}
+WIDE = dict(word_space=0.7, x_scale=0.9, overlap=-20)   # wide faces: squeeze to 90% (the most that still looks
+                                                         # undistorted, 12/20 panel) and keep ~20px off the pastor
+STYLES = {
+    "impact-bar": lambda p: dict(font="impact", box_line=-1, box_bleed=True, box_flat=True,
+                                 colors=f"#ffffff;{p['bar_text']}", box_color=p["bar"]),
+    "black-bar":  lambda p: dict(font="arialblack", box_line=-1, box_bleed=True, box_flat=True,
+                                 colors=f"#ffffff;{p['bar_text']}", box_color=p["bar"], **WIDE),
+    "rockwell":   lambda p: dict(font="rockwell", colors=f"#ffffff;{p['text']}", **WIDE),
+    "impact":     lambda p: dict(font="impact", colors=f"#ffffff;{p['text']}"),
+}
+
+
 def font_at(spec, size):
     if spec in FONTS:
         path, idx = FONTS[spec]
@@ -285,8 +305,9 @@ def main():
     ap.add_argument("--box-line", type=int, default=0, help="1-based line to set on a solid bar (0 = none)")
     ap.add_argument("--box-color", default="227,189,106")
     ap.add_argument("--box-pad", type=int, default=18)
-    ap.add_argument("--box-bleed", action="store_true", help="run the bar off the left edge (a deliberate tab)")
-    ap.add_argument("--box-flat", action="store_true", help="no drop shadow under the bar")
+    ap.add_argument("--box-bleed", action=argparse.BooleanOptionalAction, default=False,
+                    help="run the bar off the outer edge (a deliberate tab)")
+    ap.add_argument("--box-flat", action=argparse.BooleanOptionalAction, default=False, help="no drop shadow under the bar")
     ap.add_argument("--shadow-color", default="0,0,0", help="hard shadow colour (navy #0d2530 ties to the site)")
     ap.add_argument("--track", type=int, default=0, help="extra px between letters of the hook (+/-)")
     ap.add_argument("--x-scale", type=float, default=1.0, help="squeeze the hook letters horizontally (0.9 = "
@@ -296,7 +317,23 @@ def main():
     ap.add_argument("--model", default="isnet-general-use",
                     help="rembg model; birefnet-general keeps a dark sweater against the dark wall that isnet "
                          "drops (2026-10-25: isnet lost half of Josh)")
+    ap.add_argument("--side", default="right", choices=["right", "left"], help="which side the pastor stands on; "
+                    "left mirrors the layout (title flush right, eyebrow + logo on the right), never the pastor")
+    ap.add_argument("--style", default="", choices=[""] + list(STYLES), help="a weekly type style (see next_style.py)")
+    ap.add_argument("--palette", default="", choices=[""] + list(PALETTES), help="colours for --style")
+    pre, _ = ap.parse_known_args()
+    preset = {}
+    if pre.style or pre.palette:
+        pal = PALETTES[pre.palette or "teal"]
+        preset = STYLES[pre.style or "impact"](pal)
+        ap.set_defaults(accent=pal["accent"], shadow_color=pal["shadow"], **preset)
     a = ap.parse_args()
+    nl = len([t for t in (a.l1, a.l2, a.l3) if t])
+    if a.box_line < 0:
+        a.box_line = nl                                   # -1 = the last line
+    if preset.get("box_line") and a.colors == preset["colors"] and a.box_line:
+        # bar styles: white on the wall, bar_text only on the bar (a 3-line hook's middle line stays white)
+        a.colors = ";".join(pal["bar_text"] if i + 1 == a.box_line else "#ffffff" for i in range(nl))
 
     src = Image.open(a.src).convert("RGB")
     person, alpha = cutout(src, a.model)
@@ -329,6 +366,9 @@ def main():
     for x in range(W):
         sd.line([(x, 0), (x, H)], fill=int(a.scrim * max(0.0, 1 - x / a.scrim_w) ** 1.3))
     plate = Image.composite(Image.new("RGB", (W, H), tuple(map(int, a.scrim_color.split(",")))), plate, scrim)
+    left = a.side == "left"
+    if left:   # everything below is laid out as if he stood on the right, then mirrored back -- except him and the words
+        plate = plate.transpose(Image.FLIP_LEFT_RIGHT)
 
     # --- pastor layer, scaled and placed ---
     pw, ph = int(src.width * s), int(src.height * s)
@@ -336,11 +376,19 @@ def main():
     rgb = skin_hue(tame_red(pl.convert("RGB"), a.tame_red), a.skin_hue, a.skin_chroma, a.skin_max_chroma, a.skin_shadow_floor)
     rgb = soften_skin(local_contrast(vibrance(rgb, a.subject_vibrance), a.subject_contrast), a.smooth, a.sharpen)
     rgb.putalpha(pl.split()[-1])
-    ox = int(a.face_x - cx * s)
+    ox = int((W - a.face_x if left else a.face_x) - cx * s)   # --face-x is measured from the title's side
     oy = int(a.head_top - top * s)
     layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     layer.paste(rgb, (ox, oy), rgb)                                    # paste clips off-canvas parts
     mask = np.array(layer.split()[-1])
+    rows = np.where(mask[:, 0 if left else W - 1] > 128)[0]
+    if len(rows) and rows.min() < H * 0.45:      # a shoulder leaves the frame lower; higher = a raised hand or arm
+        print(f"EDGE: the pastor runs off the {'left' if left else 'right'} edge from y={rows.min()} "
+              f"-- check it is a shoulder, not a chopped hand (else another frame or --face-x)")
+    else:
+        print("EDGE ok")
+    if left:
+        mask = mask[:, ::-1]      # fit the type against him as if mirrored onto the right
 
     # --- type: as big as fits before running more than `overlap` px behind him ---
     d = ImageDraw.Draw(plate)
@@ -440,7 +488,11 @@ def main():
         lh = pt[0]
         # the last line's shadow keeps --logo-gap px above the logo (12/06: a 3-line hook that filled
         # the height left ME? 20 px over the logo, the crowding the 11/27 panel rejected)
-        fits = (all(lx(b) + (b[2] + wpad(i)) * hs <= left_edge(y, y + pt[i]) + a.overlap
+        def band(i, y, b):   # Impact keeps its original pitch band; ink faces/bars use the rows they occupy
+            if optical or a.box_line:
+                return y + b[1] - wpad(i), y + b[3] + wpad(i) + 1
+            return y, y + pt[i]
+        fits = (all(lx(b) + (b[2] + wpad(i)) * hs <= left_edge(*band(i, y, b)) + a.overlap
                     for i, (b, y) in enumerate(zip(boxes, ys)))
                 and ys[-1] + boxes[-1][3] < H - 96
                 and ys[-1] + boxes[-1][3] + max(sy0, 0) + wpad(n - 1) <= logo_top - a.logo_gap)
@@ -459,7 +511,8 @@ def main():
             b = bbox(lines[-1], g)
             y = ink_top - b[1]
             if (y + b[3] + max(sy0, 0) + wpad(n - 1) > logo_top - a.logo_gap or
-                    lx(b) + (b[2] + wpad(n - 1)) * hs > left_edge(y + b[1], y + b[3]) + a.overlap):
+                    lx(b) + (b[2] + wpad(n - 1)) * hs > left_edge(y + b[1] - wpad(n - 1),
+                                                                  y + b[3] + wpad(n - 1)) + a.overlap):
                 break
             s2 += 2
         fonts[-1] = font_at(last_face, s2)
@@ -473,15 +526,26 @@ def main():
     shadow_fill = colour(a.shadow_color)
     # draw at the font's natural width, on a layer 1/hs wider, then squeeze it back (hs == 1: straight onto the plate)
     LW = W if hs == 1 else int(np.ceil(W / hs))
-    X = [lx(bbox(t, f)) for t, f in zip(lines, fonts)]
-    if hs != 1:
-        X = [x / hs for x in X]
+    k = LW / W                # final px -> layer px (exactly the squeeze that is applied)
+    if left:   # flush right: every line's real INK right edge at W - x0 (minus Impact's usual left indent)
+        indent = 0 if optical else ink_lr(lines[0], fonts[0])[0]
+        X = [(W - x0 - indent) * k - ink_lr(t, f)[1] for t, f in zip(lines, fonts)]
+    else:
+        X = [lx(bbox(t, f)) for t, f in zip(lines, fonts)]
+        if hs != 1:
+            X = [x * k for x in X]
+    def bar_rect(i, yy, b, dx=0, dy=0):
+        r = [X[i] + b[0] - pad, yy + b[1] - pad, X[i] + b[2] + pad, yy + b[3] + pad]
+        if a.box_bleed:       # run off the outer edge
+            r[2 if left else 0] = LW if left else 0
+        return [r[0] + dx, r[1] + dy, r[2] + dx, r[3] + dy]
+    bg = plate.copy()         # the backdrop under the words, for the contrast report
     if a.shadow in ("soft", "both"):
         sm = Image.new("L", (LW, H), 0); sd2 = ImageDraw.Draw(sm)
         for i, (text, yy) in enumerate(zip(lines, ys)):
             if a.box_line == i + 1:
                 b = bbox(text, fonts[i])
-                sd2.rectangle([X[i] - pad, yy + b[1] - pad + 8, X[i] + b[2] + pad, yy + b[3] + pad + 8], fill=min(200, a.soft_alpha))
+                sd2.rectangle(bar_rect(i, yy, b, 0, 8), fill=min(200, a.soft_alpha))
             else:
                 put(sd2, (X[i], yy + 8), text, fonts[i], a.soft_alpha, stroke_width=a.stroke + 4)
         sm = sm.filter(ImageFilter.GaussianBlur(14))
@@ -490,7 +554,7 @@ def main():
             for i, (text, yy) in enumerate(zip(lines, ys)):
                 if a.box_line == i + 1:
                     b = bbox(text, fonts[i])
-                    rd.rectangle([X[i] - pad + sx, yy + b[1] - pad + sy, X[i] + b[2] + pad + sx, yy + b[3] + pad + sy], fill=255)
+                    rd.rectangle(bar_rect(i, yy, b, sx, sy), fill=255)
                 else:
                     put(rd, (X[i] + sx, yy + sy), text, fonts[i], 255, stroke_width=a.stroke)
             sm = Image.fromarray(np.maximum(np.asarray(sm), (np.asarray(rim) * a.rim_alpha).astype(np.uint8)))
@@ -505,7 +569,7 @@ def main():
     for i, (text, yy) in enumerate(zip(lines, ys)):
         b = bbox(text, fonts[i]); xi = X[i]
         if a.box_line == i + 1:
-            r = [0 if a.box_bleed else xi - pad, yy + b[1] - pad, xi + b[2] + pad, yy + b[3] + pad]
+            r = bar_rect(i, yy, b)
             if a.shadow == "hard" and not a.box_flat:
                 dt.rectangle([r[0] + sx, r[1] + sy, r[2] + sx, r[3] + sy], fill=shadow_fill)
             dt.rectangle(r, fill=colour(a.box_color))
@@ -535,13 +599,78 @@ def main():
         plate = plate.convert("RGBA"); plate.alpha_composite(tgt.resize((W, H), Image.BOX))   # BOX: no ringing on stems
         plate = plate.convert("RGB"); d = ImageDraw.Draw(plate)
 
+    # contrast report (WCAG ratio) of each coloured line -- or its bar -- against the backdrop right behind the
+    # title, so next_style.py can skip a palette that melts into this week's wall (e.g. brick on orange wood)
+    def lum(c):
+        c = np.asarray(c, float) / 255
+        c = np.where(c <= 0.03928, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
+        return float(c @ [0.2126, 0.7152, 0.0722])
+    def ratio(c1, c2):
+        l1, l2 = sorted((lum(c1), lum(c2)), reverse=True)
+        return (l1 + 0.05) / (l2 + 0.05)
+    def de(c1, c2):          # perceptual colour difference (CIE76 in Lab): a bar can stand off by HUE, not just lightness
+        import cv2
+        lab = cv2.cvtColor(np.uint8([[c1, c2]]), cv2.COLOR_RGB2LAB).astype(float)[0]
+        lab[:, 0] *= 100 / 255; lab[:, 1:] -= 128
+        return float(np.linalg.norm(lab[0] - lab[1]))
+    worst = 99.0
+    bgp = bg.convert("RGBA"); bgp.alpha_composite(layer); bgp = np.asarray(bgp.convert("RGB"))   # wall + pastor
+    for i, (text, yy) in enumerate(zip(lines, ys)):
+        b = bbox(text, fonts[i])
+        if a.box_line == i + 1:   # a ring 28 px wide just outside the bar
+            rx0, ry0, rx1, ry1 = bar_rect(i, yy, b)
+            rx0, rx1, E = rx0 / k, rx1 / k, 28
+            m = np.zeros((H, W), bool)
+            m[max(0, int(ry0 - E)):min(H, int(ry1 + E)), max(0, int(rx0 - E)):min(W, int(rx1 + E))] = True
+            m[max(0, int(ry0)):min(H, int(ry1)), max(0, int(rx0)):min(W, int(rx1))] = False
+            patch = bgp[m]
+        else:
+            x_a, x_b = sorted(((X[i] + b[0]) / k, (X[i] + b[2]) / k))
+            patch = np.asarray(bg)[max(0, yy + b[1]):yy + b[3], max(0, int(x_a)):int(x_b)].reshape(-1, 3)
+        back = np.median(patch, axis=0) if len(patch) else np.array([0, 0, 0])
+        f = fills[i]; f = tuple(np.mean(f, axis=0)) if isinstance(f[0], tuple) else f
+        if a.box_line == i + 1:
+            bar = colour(a.box_color)
+            words, sep = ratio(f, bar), de(bar, tuple(int(v) for v in back))
+            print(f"line {i + 1}: words on bar {words:.1f}:1, bar vs wall dE {sep:.0f}")
+            worst = min(worst, words, sep / 25 * 3.0)   # words need ~3:1; a bar needs dE ~25 to stand off the wall
+        else:
+            r = ratio(f, back)
+            print(f"line {i + 1}: text vs wall {r:.1f}:1")
+            worst = min(worst, r)
+    print(f"CONTRAST {'ok' if worst >= 3.0 else 'LOW'} ({worst:.1f} on the text scale; 3.0 = minimum)")
+    # clearance: px between the title (letters, bars, hard shadows) and the pastor, row by row; negative = tucked
+    # behind him (the Impact house style tucks up to --overlap 22 px on purpose)
+    title = np.abs(np.asarray(plate, int) - np.asarray(bg, int)).max(axis=2) > 60
+    him = np.asarray(layer.split()[-1]) > 128
+    gaps = []
+    for y in range(H):
+        tc, pc = np.where(title[y])[0], np.where(him[y])[0]
+        if len(tc) and len(pc):
+            gaps.append(((tc.min() - pc.max()) if left else (pc.min() - tc.max()), y))
+    if gaps:
+        g, gy = min(gaps)
+        print(f"CLEARANCE {g}px at y={gy} ({'tucked behind him' if g < 0 else 'clear'})")
+    if os.environ.get("THUMB_QA"):
+        for i, (text, yy) in enumerate(zip(lines, ys)):
+            b = bbox(text, fonts[i]); rows = title[max(0, yy + b[1]):yy + b[3]]
+            cols = np.where(rows.any(axis=0))[0]
+            print(f"QA line {i + 1} ink x {cols.min()}..{cols.max()}")
+
     if a.eyebrow:
         ef = ImageFont.truetype(AVENIR, 22, index=2)                   # Avenir Next Demi Bold
         acc = colour(a.accent)
-        d.line([(x0, 64), (x0 + 42, 64)], fill=acc, width=3)
-        spaced(d, (x0 + 56, 50), a.eyebrow.upper(), ef, acc, 3)
+        if left:      # "SERIES · PASSAGE ——" flush right
+            em = Image.new("L", (W, 60), 0)
+            spaced(ImageDraw.Draw(em), (20, 10), a.eyebrow.upper(), ef, 255, 3)
+            tw = em.getbbox()[2] - 20                   # ink width from the draw origin
+            d.line([(W - x0 - 42, 64), (W - x0 - 1, 64)], fill=acc, width=3)
+            spaced(d, (W - x0 - 56 - tw, 50), a.eyebrow.upper(), ef, acc, 3)
+        else:
+            d.line([(x0, 64), (x0 + 42, 64)], fill=acc, width=3)
+            spaced(d, (x0 + 56, 50), a.eyebrow.upper(), ef, acc, 3)
 
-    plate.paste(logo, (x0, logo_top), logo)
+    plate.paste(logo, (W - x0 - logo.width if left else x0, logo_top), logo)
 
     out = plate.convert("RGBA"); out.alpha_composite(layer)
     os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
