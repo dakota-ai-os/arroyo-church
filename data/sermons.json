@@ -1,13 +1,19 @@
 {
   "series": {
-    "title": "Grace for You",
+    "title": "Christmas at Arroyo (2026)",
     "blurb": "A new message every Sunday.",
-    "playlistUrl": "https://www.youtube.com/playlist?list=PLBlTJb-1c0CQ"
+    "playlistUrl": "https://www.youtube.com/playlist?list=PLLOnYfMjNWpI"
   },
   "videos": [
     {
+      "id": "IYmsMsWcf1o",
+      "title": "What Kind of King is Christ? | Luke 1 Christmas Sermon | Arroyo Church",
+      "published": "2026-12-21T07:19:02+00:00",
+      "service": "2026-12-20"
+    },
+    {
       "id": "BDfvYkU9O0w",
-      "title": "God's Guidance for Parenting and Working | Sermon and Worship",
+      "title": "What God Says About Parenting and Work | Ephesians 6 | Arroyo Church",
       "published": "2026-12-14T07:30:37+00:00",
       "service": "2026-12-13"
     },
@@ -22,25 +28,7 @@
       "title": "What to Do When Fear Comes Knocking | 2 Timothy 1 | Arroyo Church",
       "published": "2026-11-30T07:25:43+00:00",
       "service": "2026-11-29"
-    },
-    {
-      "id": "p_eYa0b4LkQ",
-      "title": "How to Stand Out in a Sinful World | Ephesians 5 | Arroyo Church",
-      "published": "2026-11-23T07:33:35+00:00",
-      "service": "2026-11-22"
-    },
-    {
-      "id": "wEjKkfzJQgQ",
-      "title": "How to Let Go of Bitterness and Forgive | Ephesians 4 | Arroyo Church",
-      "published": "2026-11-16T07:39:07+00:00",
-      "service": "2026-11-15"
-    },
-    {
-      "id": "wyXXD8YHCUw",
-      "title": "How to Handle Conflict as a Christian | Ephesians 4 | Arroyo Church",
-      "published": "2026-11-09T09:11:57+00:00",
-      "service": "2026-11-08"
     }
   ],
-  "updated": "2026-12-20"
+  "updated": "2026-12-21"
 }
