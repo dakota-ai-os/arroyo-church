@@ -2,8 +2,9 @@
 //
 // Runs in GitHub Actions (Node 20+). KEY-FREE by default: it reads YouTube's public
 // per-playlist RSS feeds (no API key, no quota, no CORS issue server-side). If a
-// YT_API_KEY secret is present, it ALSO auto-detects the *newest* series playlist via
-// the Data API (so a brand-new sermon series is picked up with zero manual edits).
+// YT_API_KEY secret is present, it ALSO auto-detects the current series playlist via
+// the Data API (so a brand-new sermon series is picked up with zero manual edits): the
+// series is the playlist holding the newest sermon, not just the newest playlist (see pickSeries).
 //
 // Failure handling: if a feed is empty or errors, the script exits non-zero WITHOUT
 // writing, so the previously-committed JSON (last-good) is preserved.
@@ -56,7 +57,8 @@ function parseFeed(xml) {
     const title = (e.match(/<title>([\s\S]*?)<\/title>/) || [])[1];
     const published = (e.match(/<published>([^<]+)<\/published>/) || [])[1] || '';
     const desc = (e.match(/<media:description>([\s\S]*?)<\/media:description>/) || [])[1] || '';
-    if (id && title) entries.push({ id, title: decode(title), published, descLen: desc.length });
+    const short = /<link rel="alternate" href="[^"]*\/shorts\//.test(e);   // the feed links Shorts as /shorts/<id>
+    if (id && title) entries.push({ id, title: decode(title), published, descLen: desc.length, short });
   }
   return { feedTitle, entries };
 }
@@ -67,22 +69,32 @@ async function feed(playlistId) {
   return parseFeed(await r.text());
 }
 
-// Optional: with an API key, pick the most recently-created playlist (= current series).
-async function resolveSeriesPlaylistId() {
-  if (!API_KEY) return SERIES_PLAYLIST_ID;
+// Candidate series playlists, newest-created first. With an API key: the channel's playlists minus the
+// podcast and the non-series ones (a hand-picked "Top 10 Messages" list can hold a recent sermon too, so
+// it is skipped with them). Without a key (local runs): just SERIES_PLAYLIST_ID.
+const NOT_A_SERIES = /podcast|worship night|music|shorts|clips|highlights|\btop \d+\b|\bbest of\b/i;
+
+async function seriesCandidates() {
+  if (!API_KEY) return [SERIES_PLAYLIST_ID];
   try {
-    const url = 'https://www.googleapis.com/youtube/v3/playlists?part=snippet&channelId='
-      + CHANNEL_ID + '&maxResults=50&key=' + API_KEY;
-    const r = await fetch(url);
-    if (!r.ok) return SERIES_PLAYLIST_ID;
-    const data = await r.json();
-    const exclude = /podcast|worship night|music|shorts|clips|highlights/i;
-    const cand = (data.items || [])
-      .filter(p => p.id !== PODCAST_PLAYLIST_ID && !exclude.test(p.snippet?.title || ''))
-      .sort((a, b) => new Date(b.snippet.publishedAt) - new Date(a.snippet.publishedAt));
-    return cand.length ? cand[0].id : SERIES_PLAYLIST_ID;
+    const items = [];
+    let page = '';
+    for (let i = 0; i < 4; i++) {   // 50 a page; the channel had 30 playlists in Dec 2026
+      const url = 'https://www.googleapis.com/youtube/v3/playlists?part=snippet&channelId='
+        + CHANNEL_ID + '&maxResults=50&key=' + API_KEY + (page ? '&pageToken=' + page : '');
+      const r = await fetch(url);
+      if (!r.ok) break;
+      const data = await r.json();
+      items.push(...(data.items || []));
+      if (!(page = data.nextPageToken)) break;
+    }
+    const ids = items
+      .filter(p => p.id !== PODCAST_PLAYLIST_ID && !NOT_A_SERIES.test(p.snippet?.title || ''))
+      .sort((a, b) => new Date(b.snippet.publishedAt) - new Date(a.snippet.publishedAt))
+      .map(p => p.id);
+    return ids.length ? ids : [SERIES_PLAYLIST_ID];
   } catch {
-    return SERIES_PLAYLIST_ID;
+    return [SERIES_PLAYLIST_ID];
   }
 }
 
@@ -169,7 +181,7 @@ async function streamDates(ids) {
   }
 }
 
-async function datedSermons(entries) {
+async function datedSermons(entries, { warn = true } = {}) {
   const manual = dateOverrides();
   const streams = await streamDates(entries.map(e => e.id));
   const dated = entries
@@ -183,7 +195,7 @@ async function datedSermons(entries) {
   // show two pills with the same date and send the late one's notes button to the wrong week. Say so in
   // the Action log, naming both ids, unless the override file already settled it.
   const byDay = new Map();
-  for (const v of dated) {
+  if (warn) for (const v of dated) {
     if (!v.service) continue;
     const other = byDay.get(v.service);
     if (other && !(manual[v.id] && manual[other.id])) {
@@ -194,16 +206,46 @@ async function datedSermons(entries) {
   return dated;
 }
 
+// The current series = the playlist holding the newest sermon. Newest-created alone breaks on a seasonal
+// playlist: "Christmas at Arroyo (2026)" (made 12/20) stays the newest-created after the church goes back
+// to "Grace for You", so every January sermon would read as a standalone. So: read the feeds of the
+// SERIES_SCAN newest-created candidates (keyless RSS), walk the sermons they and the channel feed show,
+// newest service first, and take the newest-created playlist holding the first one found in any of them.
+// The playlist feeds count here, not only the channel's long-description test: the team's own upload can
+// carry a short description (12/13's had 269 chars) and is then visible only through its playlist.
+// A newest sermon in no playlist (a guest speaker) lands on the series still running, and main()'s
+// standalone check still labels it "Latest Messages". Nothing found: the newest-created, as before.
+// Any unreadable feed fails the run (last-good JSON kept): it may be the one holding the newest sermon.
+// Without an API key there is one candidate, SERIES_PLAYLIST_ID, and this is the old behaviour exactly.
+const SERIES_SCAN = 6;
+
+async function pickSeries(channel) {
+  const ids = (await seriesCandidates()).slice(0, SERIES_SCAN);
+  const feeds = new Map(await Promise.all(ids.map(async id => [id, await feed(id)])));
+  const sermonish = e => !e.short && !NOT_A_SERMON.test(e.title);
+  const pool = mergeSermons(ids.flatMap(id => feeds.get(id).entries.filter(sermonish)), channel)
+    .sort((a, b) => (Date.parse(b.published) || 0) - (Date.parse(a.published) || 0))
+    .slice(0, 50);   // newest uploads; streamDates looks up at most 50 ids
+  for (const v of await datedSermons(pool, { warn: false })) {
+    const id = ids.find(i => feeds.get(i).entries.some(e => e.id === v.id));
+    if (id) {
+      if (id !== ids[0]) console.log(`series pick: ${id}, not the newest-created ${ids[0]}: it holds ${v.id} (${v.service})`);
+      return { seriesId: id, s: feeds.get(id) };
+    }
+  }
+  return { seriesId: ids[0], s: feeds.get(ids[0]) };
+}
+
 async function main() {
   const today = new Date().toISOString().slice(0, 10);
 
   // ---- Sermons (current series) ----
-  const seriesId = await resolveSeriesPlaylistId();
-  const s = await feed(seriesId);
+  const channel = await channelSermons();
+  const { seriesId, s } = await pickSeries(channel);
   const [sTitle, ...rest] = (s.feedTitle || '').split(/:\s*/);
   let blurb = rest.join(': ');
   if (blurb && !/[.!?]$/.test(blurb)) blurb += '.';
-  const videos = (await datedSermons(mergeSermons(s.entries, await channelSermons()))).slice(0, MAX);
+  const videos = (await datedSermons(mergeSermons(s.entries, channel))).slice(0, MAX);
 
   // If the newest message is a standalone (not in the series playlist), the series bar would
   // mislabel it and "Watch the Series" would point at a playlist that does not contain it.
