@@ -1,6 +1,13 @@
 {
-  "updated": "2026-12-20T09:13:48-08:00",
+  "updated": "2026-12-24T15:24:32-08:00",
   "weeks": [
+    {
+      "service": "2026-12-24",
+      "title": "What God Wants to Give You This Christmas",
+      "speaker": "Pastor Josh Smith",
+      "release_at": "2026-12-24T06:45:00-08:00",
+      "file": "2026-12-24.json"
+    },
     {
       "service": "2026-12-20",
       "title": "What Kind of King is Christ?",
