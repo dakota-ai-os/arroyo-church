@@ -1225,6 +1225,16 @@ def protected_blocks(body_html):
     return last + 1
 
 
+def notice_protected(body_html, skip):
+    """True when the purple notice is inside the first `skip` (protected) blocks, so the writer
+    leaves it alone. False with no graphic (skip None): then the body is rewritten whole and the
+    notice must be written with it."""
+    if not body_html or not skip:
+        return False
+    blocks = re.findall(r"<(?:div|h1|h2|ol|ul)\b.*?</(?:div|h1|h2|ol|ul)>", body_html, re.S)[:skip]
+    return any(INSTRUCT_MARK in re.sub(r"<[^>]+>", "", b) for b in blocks)
+
+
 def _ui(script, timeout=120):
     r = subprocess.run(["osascript", "-e", script], capture_output=True, text=True, timeout=timeout)
     if r.returncode != 0:
@@ -1650,7 +1660,12 @@ def update_note(note_id, outline):
             if attempt < 3:
                 time.sleep(10)
 
-    keep_notice = bool(prev) and INSTRUCT_MARK in prev
+    # Keep (and don't re-emit) the notice only when it sits in the protected zone under the graphic.
+    # 2026-12-24: with no graphic (lost 12/06) there is no protected zone, so the plain write below
+    # replaced the whole body -- and because the old notice was "kept", none was written: the
+    # copy-to-your-device line vanished every other week (12/13, 12/24).
+    skip = protected_blocks(prev) if prev else None
+    keep_notice = notice_protected(prev, skip)
 
     header_html = (f"<div><b><h1>{esc(title)}</h1></b></div>"
                    f"<div><b>{esc(byline)}</b></div>")
@@ -1720,7 +1735,6 @@ def update_note(note_id, outline):
         parts.append(NOTE_PROMPT)
     body_html = "".join(parts)
 
-    skip = protected_blocks(prev) if prev else None
     before = attachment_count(note_id)
 
     if skip:

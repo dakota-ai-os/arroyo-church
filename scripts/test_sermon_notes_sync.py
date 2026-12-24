@@ -1272,8 +1272,19 @@ try:
 finally:
     bf.WEEKS = keep_weeks
 
+print("notice_protected: the copy-to-your-device line survives a note with no graphic (2026-12-24)")
+_nz = '<div><h1>Old</h1></div><div><i><span style="color:#AF52DE">*To save and edit this note, click share</span></i></div><div>body</div>'
+check("no graphic: the notice is NOT protected, so it is written again", s.notice_protected(_nz, s.protected_blocks(_nz)) is False)
+_gz = '<div><img src="x"></div><div><br></div><div><i>*To save and edit this note, click share</i></div><div>body</div>'
+check("graphic + notice under it: protected, left alone", s.notice_protected(_gz, s.protected_blocks(_gz)) is True)
+_gn = '<div><img src="x"></div><div>body</div>'
+check("graphic, no notice: not protected (the writer adds one)", s.notice_protected(_gn, s.protected_blocks(_gn)) is False)
+check("empty note: not protected", s.notice_protected("", None) is False)
+
+
 print()
 if failures:
     print(f"{len(failures)} FAILED")
     sys.exit(1)
+
 print("all passed")
