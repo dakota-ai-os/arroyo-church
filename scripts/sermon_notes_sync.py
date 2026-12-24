@@ -871,6 +871,11 @@ def sunday_from_subject(subject, fallback):
             # six attempts read it as an older week and skipped it. There is no Saturday service:
             # a Saturday date means the next day. Other weekdays stand (12/24 is Christmas Eve).
             return svc + timedelta(days=1) if svc.weekday() == 5 else svc
+    # 2026-12-24: Josh's Christmas Eve outline came as "Christmas Sermon Notes" (no date) on Thu 12/24,
+    # so it read as the coming Sunday's: it was skipped that day, and with no 12/27 outline it would
+    # have gone up again as Sunday's notes. An undated "Christmas" subject sent Dec 10-24 is Dec 24.
+    if "christmas" in (subject or "").lower() and sent.month == 12 and 10 <= sent.day <= 24:
+        return datetime(sent.year, 12, 24)
     return datetime(sunday.year, sunday.month, sunday.day)
 
 

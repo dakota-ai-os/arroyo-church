@@ -308,6 +308,13 @@ check("2026-12-20: a subject dated the Saturday it was sent ('12/19/26') is the 
 check("...a Sunday date is untouched", s.sunday_from_subject("Sermon Notes 12/20/26", dec19).date().isoformat() == "2026-12-20")
 check("...and a midweek service date (Christmas Eve) stands",
       s.sunday_from_subject("Sermon Notes 12/24/26", dec19).date().isoformat() == "2026-12-24")
+xmas = datetime(2026, 12, 24, 14, 51, tzinfo=s.CHURCH_TZ)
+check("undated 'Christmas Sermon Notes' sent 12/24 -> Christmas Eve, not Sunday 12/27",
+      s.sunday_from_subject("Christmas Sermon Notes", xmas).date().isoformat() == "2026-12-24")
+check("...sent a week ahead too", s.sunday_from_subject("Christmas Eve notes", datetime(2026, 12, 18, 9, 0, tzinfo=s.CHURCH_TZ)).date().isoformat() == "2026-12-24")
+check("...a dated subject still wins", s.sunday_from_subject("Christmas Sermon Notes 12/27/26", xmas).date().isoformat() == "2026-12-27")
+check("...'Christmas' after Christmas is the coming Sunday",
+      s.sunday_from_subject("Sermon Notes after Christmas", datetime(2026, 12, 26, 9, 0, tzinfo=s.CHURCH_TZ)).date().isoformat() == "2026-12-27")
 
 print("parse_structure: Josh's lone-'N.' Google-Docs outline")
 _, rest = s.split_title_and_body(OUTLINE)
