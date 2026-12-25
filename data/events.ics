@@ -10,21 +10,6 @@ X-WR-CALDESC:Upcoming events at Arroyo Church in Livermore\, CA
 REFRESH-INTERVAL;VALUE=DURATION:PT6H
 X-PUBLISHED-TTL:PT6H
 BEGIN:VEVENT
-UID:243919206@arroyochurch.com
-DTSTAMP:20261126T042542Z
-LAST-MODIFIED:20261126T042542Z
-SEQUENCE:474025
-DTSTART:20261225T000000Z
-DTEND:20261225T010000Z
-SUMMARY:Christmas Eve Service
-LOCATION:Arroyo Church\, 945 Concannon Blvd\, Livermore\, CA 94550
-DESCRIPTION:Join us for a candlelight service on Christmas Eve as we celebr
- ate the birth of Jesus. We'll have hot chocolate and cookies too. Everyone
-  is welcome\, so bring your family and friends.\n\nDetails: https://www.ar
- royochurch.com/events#event-243919206
-URL:https://www.arroyochurch.com/events#event-243919206
-END:VEVENT
-BEGIN:VEVENT
 UID:240733650@arroyochurch.com
 DTSTAMP:20261025T033031Z
 LAST-MODIFIED:20261025T033031Z
