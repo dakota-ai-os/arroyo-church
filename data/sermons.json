@@ -6,6 +6,12 @@
   },
   "videos": [
     {
+      "id": "VKTgCeyqZh8",
+      "title": "What God Wants to Give You This Christmas | Christmas Eve Service | Sermon and Worship",
+      "published": "2026-12-25T13:26:26+00:00",
+      "service": "2026-12-24"
+    },
+    {
       "id": "IYmsMsWcf1o",
       "title": "What Kind of King is Christ? | Luke 1 Christmas Sermon | Arroyo Church",
       "published": "2026-12-21T07:19:02+00:00",
@@ -30,5 +36,5 @@
       "service": "2026-11-29"
     }
   ],
-  "updated": "2026-12-24"
+  "updated": "2026-12-25"
 }
