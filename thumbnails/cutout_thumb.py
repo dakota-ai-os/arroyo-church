@@ -115,7 +115,7 @@ def colour(spec):
     return tuple(int(v) for v in spec.split(","))
 
 
-def cutout(src, model="isnet-general-use"):
+def cutout(src, model="isnet-general-use", trim=0):
     """rembg isnet mask, cleaned: keep the largest blob + a 6px edge so stray alpha can't show through letters."""
     from rembg import remove, new_session
     import cv2
@@ -126,6 +126,8 @@ def cutout(src, model="isnet-general-use"):
     keep = (lab == (1 + np.argmax(st[1:, cv2.CC_STAT_AREA]))).astype(np.uint8)
     keep = cv2.dilate(keep, np.ones((13, 13), np.uint8))          # ~6px edge around the main blob
     a = (a * keep).astype(np.uint8)
+    if trim:   # shave the outline: a bright stage curtain leaves a pale fringe on dark hair (12/27)
+        a = cv2.GaussianBlur(cv2.erode(a, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * trim + 1,) * 2)), (3, 3), 0)
     rgba.putalpha(Image.fromarray(a))
     return rgba, a
 
@@ -336,6 +338,8 @@ def main():
                     "10%% narrower, so they fit ~11%% taller in the same width; Futura is wider than Impact)")
     ap.add_argument("--word-space", type=float, default=1.0, help="scale the space between words (Futura's is "
                     "wide: 'FIRM  AND'; ~0.55 closes it)")
+    ap.add_argument("--trim-edge", type=int, default=0, help="shave N source px off the cutout outline "
+                    "(2 clears the pale fringe a bright curtain leaves on dark hair)")
     ap.add_argument("--model", default="isnet-general-use",
                     help="rembg model; birefnet-general keeps a dark sweater against the dark wall that isnet "
                          "drops (2026-10-25: isnet lost half of Josh)")
@@ -370,7 +374,7 @@ def main():
         a.colors = ";".join(pal["bar_text"] if i + 1 == a.box_line else "#ffffff" for i in range(nl))
 
     src = Image.open(a.src).convert("RGB")
-    person, alpha = cutout(src, a.model)
+    person, alpha = cutout(src, a.model, a.trim_edge)
     top, hw, cx = head_box(alpha)
     s = a.head_w / hw
     print(f"crown y={top}  head width={hw}px  face x={cx:.0f}  scale={s:.2f}")
