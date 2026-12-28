@@ -1,13 +1,19 @@
 {
   "series": {
-    "title": "Christmas at Arroyo (2026)",
+    "title": "Grace for You",
     "blurb": "A new message every Sunday.",
-    "playlistUrl": "https://www.youtube.com/playlist?list=PLLOnYfMjNWpI"
+    "playlistUrl": "https://www.youtube.com/playlist?list=PLBlTJb-1c0CQ"
   },
   "videos": [
     {
+      "id": "lEmuqF7x-OY",
+      "title": "How to Put On the Armor of God | Ephesians 6:10-20 | Arroyo Church",
+      "published": "2026-12-28T07:45:13+00:00",
+      "service": "2026-12-27"
+    },
+    {
       "id": "VKTgCeyqZh8",
-      "title": "What God Wants to Give You This Christmas | Christmas Eve Service | Sermon and Worship",
+      "title": "What God Wants to Give You This Christmas | Luke 2 | Arroyo Church",
       "published": "2026-12-25T13:26:26+00:00",
       "service": "2026-12-24"
     },
@@ -36,5 +42,5 @@
       "service": "2026-11-29"
     }
   ],
-  "updated": "2026-12-27"
+  "updated": "2026-12-28"
 }
